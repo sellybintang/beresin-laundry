@@ -473,12 +473,11 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | P-10 | Order tanpa pelanggan terdaftar (walk-in cepat)? | Boleh dengan nama saja, tanpa no. HP |
 | P-11 | Harga bawaan layanan contoh di wizard (US-202 KP1)? *(disetujui 7 Des 2026)* | Kiloan, min. 3 kg, pembulatan 0,1 kg: Cuci Kering Lipat Rp 6.000/kg, Cuci Setrika Rp 7.000/kg, Setrika Saja Rp 5.000/kg. Satuan: Bed Cover Single Rp 25.000/pcs, Bed Cover Queen/King Rp 35.000/pcs, Selimut Rp 20.000/pcs, Boneka Besar Rp 25.000/pcs, Sepatu Rp 30.000/pasang, Tas Rp 35.000/pcs, Karpet Rp 15.000/m², Jas Rp 25.000/pcs. Semua bisa diubah owner |
 | P-12 | ID aplikasi Android (permanen)? *(disetujui 7 Des 2026)* | `id.beresin.laundry` (build dev: `id.beresin.laundry.dev`); BeresIn Penerbit: `id.beresin.penerbit` |
+| P-13 | Durasi pasca-cuci untuk **layanan satuan** (belum ada di BRD 8.2.4)? *(disetujui 7 Des 2026)* | Item yang pakai mesin (bed cover, selimut, boneka) sama dengan *Cuci Kering Lipat*: Reguler 4 jam, Express 2 jam, Kilat 1 jam. Item tanpa mesin (sepatu, tas, karpet, jas): Reguler 24 jam, Express 12 jam, Kilat 6 jam. Bisa diubah owner per layanan |
 
 ### Pertanyaan Terbuka
 
-| ID | Pertanyaan | Usulan |
-|---|---|---|
-| P-13 | Durasi pasca-cuci untuk **layanan satuan** (bed cover, selimut, boneka, sepatu, tas, karpet, jas) belum ada di BRD 8.2.4, padahal dibutuhkan untuk estimasi order (Sprint 2). | Samakan dengan *Cuci Kering Lipat* (Reguler 4 jam, Express 2 jam, Kilat 1 jam) untuk item yang pakai mesin; item tanpa mesin (sepatu, tas, karpet, jas) Reguler 24 jam, Express 12 jam, Kilat 6 jam. Bisa diubah owner per layanan |
+Belum ada.
 
 ---
 
@@ -526,3 +525,4 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | 0.4 | 6 Des 2026 | Selaras dengan USERFLOW v0.2: tombol Lunas Tunai Pas (US-801 KP4) |
 | 0.3 | 6 Des 2026 | Selaras dengan SPEC-Antrian v0.2: horizon antrian dapat diatur (US-205 KP3), pengingat siklus lewat waktu (US-611 KP3) |
 | 0.5 | 7 Des 2026 | Sprint 1: P-11 harga bawaan layanan & P-12 ID aplikasi disetujui owner; tambah pertanyaan terbuka P-13 (durasi pasca-cuci layanan satuan) |
+| 0.6 | 7 Des 2026 | P-13 disetujui owner sesuai usulan (durasi pasca-cuci layanan satuan) |

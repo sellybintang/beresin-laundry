@@ -49,8 +49,9 @@ Panduan untuk sesi Claude yang bekerja di folder ini. Baca seluruhnya sebelum mu
 
 - **Fase 0 (desain) selesai; Milestone M1 tercapai 7 Des 2026.**
 - **Sprint 1 selesai dikerjakan 7 Des 2026** (lebih awal dari jadwal 21–24 Des), menunggu demo & penerimaan owner. Isi: proyek Flutter `beresin_laundry/`, database Drift terenkripsi 22 tabel + data bawaan, kalender operasional + tes TC terkait, PIN, wizard 4 langkah, layar Pengaturan. Belum: unggah logo (→ Sprint 5), reset PIN lewat lisensi (→ Sprint 6), izin notifikasi & panduan penghemat baterai di wizard (→ Sprint 4).
-- **Langkah berikutnya: Sprint 2** (PRD US-301..303, 305, 401..403, 501, 502, 504..506): master layanan/kelas/kategori, pelanggan, penerimaan order.
-- Pertanyaan terbuka untuk owner: **P-13** durasi pasca-cuci layanan satuan (dibutuhkan Sprint 2). Juga **OI-09** harga final lisensi & paket, **OI-18** model printer bundling. Owner menyiapkan HP uji (sebelum Sprint 4) & printer 58 mm (sebelum Sprint 5), serta **keystore APK** yang dicadangkan di 2 tempat.
+- **Langkah berikutnya: Sprint 2** (PRD US-301..303, 305, 401..403, 501, 502, 504..506): master layanan/kelas/kategori, pelanggan, penerimaan order. **Ditunda owner (7 Des 2026)** sampai ada instruksi lanjut. P-13 sudah diputuskan (PRD v0.6); untuk Sprint 2 masih perlu dikonfirmasi: biaya kelas persen berlaku ke satuan atau hanya kiloan, dan diskon dihitung sebelum/sesudah biaya kelas.
+- **Keystore rilis dibuat 7 Des 2026** di `D:\beresin-kunci\` (`beresin-laundry-upload.jks` + `key.properties` berisi sandi; salinan `key.properties` di `beresin_laundry/android/`, di-ignore Git). Alias `beresin`, SHA-256 sertifikat `26e43e7f…75432c53`. Owner wajib mencadangkan folder itu di 2 tempat; jangan pernah dibuat ulang (APK lama tak bisa di-update). Tanpa `key.properties`, build rilis jatuh ke kunci debug.
+- Pertanyaan terbuka untuk owner: **OI-09** harga final lisensi & paket, **OI-18** model printer bundling. Owner menyiapkan HP uji (sebelum Sprint 4) & printer 58 mm (sebelum Sprint 5), serta **keystore APK** yang dicadangkan di 2 tempat.
 
 ## Lingkungan development (laptop Windows)
 
