@@ -1,0 +1,50 @@
+name: beresin_laundry
+description: "BeresIn Laundry - pencatatan & antrian laundry offline"
+publish_to: 'none'
+
+# MAYOR.MINOR.PATCH+build. MAYOR dipakai validator lisensi (ARSITEKTUR A8).
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Termasuk GlobalMaterialLocalizations (bahasa Indonesia).
+  material_ui: ^1.1.0
+
+  # State management, DI, navigasi (ARSITEKTUR A2)
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+
+  # Database lokal terenkripsi (ARSITEKTUR A2, ADR-01, ADR-09)
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
+  sqlite3: ^3.9.3
+  flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.6
+  path: ^1.9.1
+
+  # Util
+  clock: ^1.1.3
+  cryptography: ^2.9.0
+  intl: ^0.20.3
+  uuid: ^4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.35.3
+  build_runner: ^2.17.1
+
+# ADR-09 (spike Sprint 1): database dienkripsi dengan SQLite3MultipleCiphers.
+# Biner bawaan package:sqlite3 (prebuilt, diverifikasi sha256), tanpa OpenSSL.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true

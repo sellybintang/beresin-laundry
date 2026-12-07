@@ -1,0 +1,66 @@
+# CLAUDE.md — BeresIn Laundry
+
+Panduan untuk sesi Claude yang bekerja di folder ini. Baca seluruhnya sebelum mulai.
+
+## Cara kerja dengan owner
+
+- **Bahasa:** semua dokumen dan komunikasi dalam **Bahasa Indonesia**.
+- **Gaya diskusi:** sebelum menulis atau mengubah sesuatu yang besar, **konfirmasi dulu** hal yang belum jelas (pakai pertanyaan pilihan dengan usulan). Setiap dokumen punya bagian *Pertanyaan Terbuka* dengan kolom *Usulan*; setelah owner menjawab, pindahkan menjadi tabel **Keputusan** dan tambahkan baris di **Riwayat Perubahan** (naikkan versi dokumen).
+- **Jangan menebak keputusan bisnis.** Harga, kebijakan, dan pilihan produk diputuskan owner.
+- Owner tidak selalu teknis: jelaskan istilah teknis dengan contoh sederhana.
+- **Development dikerjakan penuh oleh Claude.** Script testing milik owner baru dijalankan **setelah development selesai** (Fase 2 QA, mulai 1 Feb 2027).
+- Commit/push hanya bila owner meminta.
+
+## Ringkasan produk
+
+- **BeresIn Laundry**: aplikasi **Android (Flutter)** untuk **pemilik laundry UMKM**; **hanya owner** yang memakai aplikasi; **100% offline** (APK rilis tanpa izin `INTERNET`).
+- Mencatat cucian dari **diterima → antri mesin cuci → dicuci → diproses → siap diambil → diambil + nota**, plus pembayaran (lunas/DP/bayar saat ambil), pengeluaran, laporan (Omzet vs Uang Masuk), backup lokal.
+- **Pembeda utama:** antrian **mesin cuci** berbasis **kapasitas per siklus**; order dipecah per siklus; cucian pelanggan tidak digabung; **kelas kecepatan** (Reguler/Express/Kilat) dikonfigurasi owner; kelas lebih tinggi boleh menyalip; estimasi nota = maks(estimasi antrian, janji minimum kelas).
+- Nota & label dicetak lewat **printer thermal Bluetooth 58/80 mm**.
+- **Model bisnis:** pilot di laundry milik owner, lalu dijual di **Shopee** sebagai **lisensi beli putus** (Rp 100–250 rb). APK dikirim lewat link Google Drive di email. Kode aktivasi **Ed25519 terikat ID Perangkat**; pindah HP & upgrade versi mayor berbayar.
+- **BeresIn Penerbit**: aplikasi Android terpisah, **hanya di HP owner**, untuk membuat No. Lisensi & Kode Aktivasi (menyimpan kunci rahasia).
+
+## Dokumen (sumber kebenaran — baca sesuai kebutuhan)
+
+| File | Isi |
+|---|---|
+| `BRD-BeresIn-Laundry.md` | Kebutuhan bisnis, aturan bisnis (RB-xx), keputusan D-xx, open issues |
+| `WBS-Project-Plan-BeresIn-Laundry.md` | WBS, jadwal & sprint, milestone, RACI, risiko proyek |
+| `PRD-BeresIn-Laundry.md` | 12 epic, 63 user story + kriteria penerimaan, daftar layar, keputusan P-xx |
+| `SPEC-Antrian-BeresIn-Laundry.md` | Algoritma antrian & estimasi + **kasus uji TC-01..TC-25 (wajib lulus)** |
+| `ARSITEKTUR-BeresIn-Laundry.md` | Stack, lapisan, struktur folder, keamanan, ADR, **model data 22 tabel** |
+| `USERFLOW-BeresIn-Laundry.md` | 15 alur layar (F01–F15) |
+| `WIREFRAME-BeresIn-Laundry.html` | Wireframe low-fi 20 layar + contoh nota (buka di browser) |
+| `LISENSI-BeresIn-Laundry.md` | Format kode, verifikasi offline, BeresIn Penerbit, **LT-01..LT-17** |
+| `TEST-STRATEGY-BeresIn-Laundry.md` | Level tes, kriteria lulus, checklist perangkat fisik, penanganan bug |
+| `riwayat-percakapan/` | Ekspor percakapan sesi desain (arsip, hanya bila perlu konteks tambahan) |
+
+## Keputusan teknis penting (detail di ARSITEKTUR)
+
+- Flutter + **Riverpod** + **go_router** + **Drift (SQLite)** dengan enkripsi SQLCipher; kunci DB acak di Android Keystore.
+- Logika domain (antrian, kalender operasional, harga, lisensi) **Dart murni** dengan `Clock` disuntik → tes deterministik.
+- Uang = **Rupiah int**, berat = **gram int**, jumlah satuan = **mili-unit int**, waktu = **epoch ms UTC**, ID = **UUID**, soft delete.
+- Nilai yang memengaruhi order (harga, kelas, janji, pasca-cuci) **disalin ke order saat dibuat**.
+- Minimum Android 8.0 (API 26). Build `dev` vs `prod` (prod tanpa `INTERNET`, kunci lisensi produksi).
+- Struktur repo: aplikasi utama di `beresin_laundry/` (ID `id.beresin.laundry`, permanen — P-12); nanti `apps/penerbit/` (BeresIn Penerbit) dan `packages/lisensi/` (kode lisensi bersama).
+- Database dienkripsi SQLite3MultipleCiphers (ADR-09); backup otomatis Android dimatikan (ADR-10). Mode build `dev`/`prod`; `prod` rilis tanpa izin INTERNET.
+
+## Status (per 7 Des 2026)
+
+- **Fase 0 (desain) selesai; Milestone M1 tercapai 7 Des 2026.**
+- **Sprint 1 selesai dikerjakan 7 Des 2026** (lebih awal dari jadwal 21–24 Des), menunggu demo & penerimaan owner. Isi: proyek Flutter `beresin_laundry/`, database Drift terenkripsi 22 tabel + data bawaan, kalender operasional + tes TC terkait, PIN, wizard 4 langkah, layar Pengaturan. Belum: unggah logo (→ Sprint 5), reset PIN lewat lisensi (→ Sprint 6), izin notifikasi & panduan penghemat baterai di wizard (→ Sprint 4).
+- **Langkah berikutnya: Sprint 2** (PRD US-301..303, 305, 401..403, 501, 502, 504..506): master layanan/kelas/kategori, pelanggan, penerimaan order.
+- Pertanyaan terbuka untuk owner: **P-13** durasi pasca-cuci layanan satuan (dibutuhkan Sprint 2). Juga **OI-09** harga final lisensi & paket, **OI-18** model printer bundling. Owner menyiapkan HP uji (sebelum Sprint 4) & printer 58 mm (sebelum Sprint 5), serta **keystore APK** yang dicadangkan di 2 tempat.
+
+## Lingkungan development (laptop Windows)
+
+- Tools di `D:\dev`: Flutter (`D:\dev\flutter`), Android SDK (`D:\dev\android-sdk`, `ANDROID_HOME`); JDK 17 Microsoft di `C:\Program Files\Microsoft\jdk-17…` (`JAVA_HOME`). Tanpa emulator; uji di HP fisik lewat USB debugging.
+- Perintah (dari `beresin_laundry/`): `flutter test`, `flutter analyze`, `dart run build_runner build` (setelah ubah tabel Drift), `flutter run --flavor dev`, `flutter build apk --flavor prod --release`.
+- Widget test: jangan bungkus operasi database dengan `tester.runAsync` (bisa deadlock); pakai ukuran layar HP (`layarHp`).
+
+## Aturan development
+
+- Setiap sprint selesai bila: tes otomatis lulus (`flutter analyze` bersih), kriteria penerimaan story terpetakan ke tes/checklist, tidak ada bug Kritis/Tinggi, demo diterima owner.
+- Kasus uji di SPEC-Antrian (TC) dan LISENSI (LT) **harus menjadi unit test dengan angka yang sama persis**.
+- Beri setiap tombol/kolom penting **ID elemen stabil** pola `layar.elemen` (untuk script testing owner nanti).
+- Jangan pernah menaruh kunci rahasia lisensi atau keystore di repositori.

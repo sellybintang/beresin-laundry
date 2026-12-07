@@ -1,0 +1,211 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../core/format.dart';
+import '../pengaturan/pengaturan_pages.dart';
+import '../umum/widget_umum.dart';
+
+/// Kerangka navigasi bawah 5 tab (PRD 3.1).
+///
+/// ID elemen: `nav.beranda`, `nav.mesin`, `nav.order`, `nav.laporan`,
+/// `nav.lainnya`, `order_baru.fab`.
+class ShellPage extends StatelessWidget {
+  const ShellPage({super.key, required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  static const _tabLaporan = 3;
+  static const _tabLainnya = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    // UF-04: tombol + Order Baru melayang di semua tab kecuali Laporan &
+    // Pengaturan (Lainnya).
+    final tampilFab =
+        shell.currentIndex != _tabLaporan && shell.currentIndex != _tabLainnya;
+    return Scaffold(
+      body: shell,
+      floatingActionButton: tampilFab
+          ? FloatingActionButton.extended(
+              key: const ValueKey('order_baru.fab'),
+              onPressed: () =>
+                  tampilkanPesan(context, 'Order Baru hadir di Sprint 2'),
+              icon: const Icon(Icons.add),
+              label: const Text('Order Baru'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: (i) =>
+            shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        destinations: const [
+          NavigationDestination(
+            key: ValueKey('nav.beranda'),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Beranda',
+          ),
+          NavigationDestination(
+            key: ValueKey('nav.mesin'),
+            icon: Icon(Icons.local_laundry_service_outlined),
+            selectedIcon: Icon(Icons.local_laundry_service),
+            label: 'Mesin',
+          ),
+          NavigationDestination(
+            key: ValueKey('nav.order'),
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'Order',
+          ),
+          NavigationDestination(
+            key: ValueKey('nav.laporan'),
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Laporan',
+          ),
+          NavigationDestination(
+            key: ValueKey('nav.lainnya'),
+            icon: Icon(Icons.menu),
+            label: 'Lainnya',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// SCR-04 Beranda. Dashboard lengkap menyusul (US-1001, Sprint 6).
+class BerandaPage extends ConsumerWidget {
+  const BerandaPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(pengaturanProvider).value;
+    final sekarang = ref.watch(clockProvider).now();
+    final jam = ref.watch(jamOperasionalProvider).value;
+    final mesin = ref.watch(mesinProvider).value ?? const [];
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(p?.namaLaundry ?? 'BeresIn Laundry')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(formatTanggal(sekarang), style: t.textTheme.titleMedium),
+          Text(
+            ringkasJamHariIni(jam, sekarang),
+            key: const ValueKey('beranda.jam_hari_ini'),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.local_laundry_service_outlined),
+              title: Text('${mesin.length} mesin cuci terdaftar'),
+              subtitle: const Text('Papan mesin & antrian hadir di Sprint 3–4'),
+            ),
+          ),
+          const SizedBox(height: 32),
+          const LayarKosong(
+            ikon: Icons.receipt_long_outlined,
+            judul: 'Belum ada order hari ini',
+            keterangan: 'Ringkasan omzet, uang masuk, dan cucian siap diambil akan tampil di sini.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tab yang fiturnya belum dibangun (sesuai jadwal sprint).
+class SegeraHadirPage extends StatelessWidget {
+  const SegeraHadirPage({
+    super.key,
+    required this.judul,
+    required this.ikon,
+    required this.keterangan,
+  });
+
+  final String judul;
+  final IconData ikon;
+  final String keterangan;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(judul)),
+    body: LayarKosong(
+      ikon: ikon,
+      judul: 'Segera hadir',
+      keterangan: keterangan,
+    ),
+  );
+}
+
+/// Menu Lainnya (PRD 3.1).
+class LainnyaPage extends StatelessWidget {
+  const LainnyaPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget menu(
+      String kunci,
+      IconData ikon,
+      String judul, {
+      String? rute,
+      String? info,
+    }) => ListTile(
+      key: ValueKey('lainnya.$kunci'),
+      leading: Icon(ikon),
+      title: Text(judul),
+      subtitle: info == null ? null : Text(info),
+      enabled: rute != null,
+      trailing: rute == null ? null : const Icon(Icons.chevron_right),
+      onTap: rute == null ? null : () => context.go(rute),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Lainnya')),
+      body: ListView(
+        children: [
+          menu(
+            'pengaturan',
+            Icons.settings_outlined,
+            'Pengaturan',
+            rute: '/lainnya/pengaturan',
+          ),
+          menu(
+            'pelanggan',
+            Icons.people_outline,
+            'Pelanggan',
+            info: 'Sprint 2',
+          ),
+          menu(
+            'master',
+            Icons.tune,
+            'Master layanan, kelas & mesin',
+            info: 'Sprint 2–3',
+          ),
+          menu(
+            'pengeluaran',
+            Icons.payments_outlined,
+            'Pengeluaran',
+            info: 'Sprint 6',
+          ),
+          menu('printer', Icons.print_outlined, 'Printer', info: 'Sprint 5'),
+          menu(
+            'backup',
+            Icons.backup_outlined,
+            'Backup & pulihkan',
+            info: 'Sprint 6',
+          ),
+          menu(
+            'lisensi',
+            Icons.verified_outlined,
+            'Info lisensi',
+            info: 'Sprint 6',
+          ),
+        ],
+      ),
+    );
+  }
+}

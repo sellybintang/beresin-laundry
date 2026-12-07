@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup otomatis Android dimatikan (Android 12+).
+  Database terenkripsi memakai kunci di Android Keystore yang tidak ikut
+  dicadangkan, sehingga salinan otomatis tidak akan bisa dibuka.
+  Backup resmi memakai fitur Backup & Pulihkan di aplikasi (ARSITEKTUR A5.4).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

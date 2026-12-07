@@ -1,0 +1,13 @@
+# Sistem
+.DS_Store
+DS_Store
+Thumbs.db
+
+# Kunci rahasia — JANGAN PERNAH masuk repositori (CLAUDE.md, ARSITEKTUR A6/A8)
+*.jks
+*.keystore
+key.properties
+**/android/key.properties
+*.pem
+*.p12
+kunci-rahasia*

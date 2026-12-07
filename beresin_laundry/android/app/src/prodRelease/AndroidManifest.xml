@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      ADR-07: APK rilis prod TANPA izin INTERNET.
+      tools:node="remove" juga membuang izin ini bila ada library yang
+      menambahkannya lewat manifest merger.
+    -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+</manifest>
