@@ -4,7 +4,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen acuan | [BRD-BeresIn-Laundry.md](BRD-BeresIn-Laundry.md) v0.7 · [WBS-Project-Plan-BeresIn-Laundry.md](WBS-Project-Plan-BeresIn-Laundry.md) v0.1 |
-| Versi | 0.4 (Draft untuk review — target disetujui di Milestone M1, 18 Des 2026) |
+| Versi | 0.9 (8 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Paket WBS | 2.1 PRD & user story |
 | Platform | Android 8.0+, Flutter, full offline, 1 pengguna (owner) |
@@ -198,10 +198,11 @@ Format: setiap story punya ID, acuan BRD, prioritas (**M**/S/C), sprint target, 
 - KP3: Daftar satuan hitung bisa ditambah owner; satuan tercetak di nota (mis. `Karpet 3,5 m² × Rp 15.000`).
 
 **US-303 Kelas kecepatan** · BR-SVC-04, 8.2.1 · M · Sprint 2
-- KP1: Field: nama, urutan prioritas (unik), tambahan biaya (nominal / persen / per kg), janji minimum (jam), boleh menyalip (Ya/Tidak), aktif/nonaktif.
+- KP1: Field: nama, urutan prioritas (unik), tambahan biaya bawaan (persen / nominal per satuan — P-16), janji minimum (jam), boleh menyalip (Ya/Tidak), aktif/nonaktif.
 - KP2: Bawaan: Kilat (1, +100%, 6 jam, Ya), Express (2, +50%, 24 jam, Ya), Reguler (3, 0, 48 jam, —).
 - KP3: Minimal 1 kelas aktif. Urutan prioritas bisa diubah dengan seret (drag).
 - KP4: Perubahan hanya berlaku untuk order baru (RB-14).
+- KP5: Tambahan biaya bisa diatur berbeda **per layanan per kelas** (persen atau nominal Rp per kg/pcs/pasang/m²); bila tidak diatur, memakai biaya bawaan kelas (P-16).
 
 **US-304 Mesin cuci** · BR-MCH-01..04 · M · Sprint 3
 - KP1: Field: nama/nomor, kapasitas per siklus (kg, > 0), durasi siklus (menit, > 0), status (Aktif / Rusak / Perawatan).
@@ -235,8 +236,8 @@ Format: setiap story punya ID, acuan BRD, prioritas (**M**/S/C), sprint target, 
 
 - KP1: Alur: Pelanggan → Layanan (bisa lebih dari satu baris) → Kondisi → Pratinjau → Pembayaran → Simpan & Cetak. Maksimal 4 layar sampai pratinjau.
 - KP2: Satu order hanya punya **satu kelas kecepatan** (lihat P-03).
-- KP3: Total kiloan = max(berat dibulatkan, berat minimal) × harga/kg + tambahan biaya kelas; satuan = jumlah × harga.
-- KP4: Diskon nominal atau persen, total tidak boleh negatif.
+- KP3: Total kiloan = max(berat dibulatkan, berat minimal) × harga/kg + tambahan biaya kelas; satuan = jumlah × harga + tambahan biaya kelas. Biaya kelas mengikuti P-16.
+- KP4: Diskon nominal atau persen, dihitung **sesudah** tambahan biaya kelas (P-17); total tidak boleh negatif.
 - KP5: Berat diinput manual dengan keyboard angka, 1 desimal (lihat P-01).
 
 **US-502 Mencatat kondisi & jumlah potong** · BR-ORD-03 · M · Sprint 2
@@ -476,6 +477,8 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | P-13 | Durasi pasca-cuci untuk **layanan satuan** (belum ada di BRD 8.2.4)? *(disetujui 7 Des 2026)* | Item yang pakai mesin (bed cover, selimut, boneka) sama dengan *Cuci Kering Lipat*: Reguler 4 jam, Express 2 jam, Kilat 1 jam. Item tanpa mesin (sepatu, tas, karpet, jas): Reguler 24 jam, Express 12 jam, Kilat 6 jam. Bisa diubah owner per layanan |
 | P-14 | Panjang no. HP usaha (US-203)? *(feedback uji Sprint 1, 8 Des 2026)* | Minimal **10**, maksimal **13 digit**, dihitung dalam bentuk `08…` (`+62 812…` dihitung sebagai `0812…`) |
 | P-15 | Aturan 10–13 digit (P-14) berlaku juga untuk **no. HP pelanggan** (US-402)? *(disetujui 8 Des 2026)* | Ya, sama dengan no. HP usaha (no. HP pelanggan tetap opsional) |
+| P-16 | Tambahan biaya kelas (US-303, US-501 KP3): berlaku juga ke layanan satuan? Bentuknya apa? *(disetujui 8 Des 2026)* | Berlaku ke **semua layanan** (kiloan & satuan), diatur **per layanan per kelas**, dalam bentuk **persen** dari subtotal atau **nominal** Rp per satuan hitung (per kg untuk kiloan; per pcs/pasang/m² untuk satuan). Bila tidak diatur, memakai biaya bawaan kelas (Express +50%, Kilat +100%) |
+| P-17 | Diskon dihitung sebelum atau sesudah tambahan biaya kelas? *(disetujui 8 Des 2026)* | **Sesudah**: total = subtotal + biaya kelas − diskon (tanpa pembulatan otomatis, P-09) |
 
 ### Pertanyaan Terbuka
 
@@ -530,3 +533,4 @@ Belum ada.
 | 0.6 | 7 Des 2026 | P-13 disetujui owner sesuai usulan (durasi pasca-cuci layanan satuan) |
 | 0.7 | 8 Des 2026 | Feedback uji Sprint 1: P-14 no. HP usaha 10–13 digit (US-203 KP1); tambah pertanyaan terbuka P-15 (aturan yang sama untuk no. HP pelanggan) |
 | 0.8 | 8 Des 2026 | P-15 disetujui owner: no. HP pelanggan juga 10–13 digit (US-402 KP1) |
+| 0.9 | 8 Des 2026 | Sprint 2: P-16 biaya kelas per layanan per kelas (persen / nominal per satuan) dan P-17 diskon sesudah biaya kelas disetujui owner; US-303 KP1/KP5 dan US-501 KP3–KP4 disesuaikan |

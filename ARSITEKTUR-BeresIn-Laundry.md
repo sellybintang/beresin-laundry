@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [PRD](PRD-BeresIn-Laundry.md) v0.3 · [SPEC-Antrian](SPEC-Antrian-BeresIn-Laundry.md) v0.2 · [BRD](BRD-BeresIn-Laundry.md) v0.8 |
 | Paket WBS | 2.4 Arsitektur aplikasi · 2.5 Model data |
-| Versi | 0.3 (disetujui di Milestone M1; diperbarui hasil Sprint 1) |
+| Versi | 0.4 (disetujui di Milestone M1; diperbarui hasil Sprint 2) |
 | Tanggal | 6 Desember 2026 |
 
 Bagian A menjelaskan **bagaimana aplikasi dibangun**, bagian B menjelaskan **data apa yang disimpan**. Pilihan teknologi yang dicatat sebagai *kandidat* akan dikunci lewat uji coba singkat (spike) di sprint yang disebut.
@@ -298,8 +298,8 @@ Tabel berdiri sendiri: `pengaturan`, `jam_operasional`, `hari_libur`, `penghitun
 | id | TEXT PK | |
 | nama | TEXT NOT NULL | Reguler, Express, Kilat |
 | prioritas | INTEGER UNIQUE | 1 = tertinggi |
-| jenis_biaya | TEXT | `nominal` / `persen` / `per_kg` |
-| nilai_biaya | INTEGER | Rp, atau persen ×100 (50% = 5000) |
+| jenis_biaya | TEXT | `persen` / `nominal` (skema v2: `per_kg` digabung ke `nominal` = Rp per satuan hitung, P-16) |
+| nilai_biaya | INTEGER | Rp, atau persen ×100 (50% = 5000). Biaya **bawaan** kelas; bisa ditimpa per layanan di `layanan_biaya_kelas` |
 | janji_minimum_jam | INTEGER | |
 | boleh_menyalip | INTEGER (bool) | |
 | warna | TEXT | untuk kartu antrian |
@@ -337,6 +337,17 @@ Tabel berdiri sendiri: `pengaturan`, `jam_operasional`, `hari_libur`, `penghitun
 | layanan_id | TEXT FK | PK gabungan |
 | kelas_id | TEXT FK | PK gabungan |
 | durasi_menit | INTEGER | 8 jam = 480 |
+
+### `layanan_biaya_kelas` (skema v2, P-16)
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| layanan_id | TEXT FK | PK gabungan |
+| kelas_id | TEXT FK | PK gabungan |
+| jenis | TEXT | `persen` / `nominal` |
+| nilai | INTEGER | persen ×100, atau Rp per kg/pcs/pasang/m² |
+
+Baris hanya ada bila biaya layanan itu **berbeda** dari biaya bawaan kelas; tanpa baris → pakai `kelas_kecepatan.jenis_biaya/nilai_biaya`.
 
 ### `mesin`
 
@@ -390,7 +401,8 @@ Indeks: `no_hp`, `nama`.
 | jumlah_potong | INTEGER | opsional |
 | kondisi | TEXT | JSON daftar pilihan cepat |
 | catatan_kondisi | TEXT | |
-| subtotal_rp, biaya_kelas_rp, diskon_rp, total_rp | INTEGER | |
+| subtotal_rp, biaya_kelas_rp, diskon_rp, total_rp | INTEGER | total = subtotal + biaya kelas − diskon (P-17) |
+| diskon_jenis, diskon_nilai | TEXT, INTEGER | skema v2: masukan diskon (`nominal` Rp / `persen` ×100) agar bisa diubah ulang (US-505) |
 | estimasi_nota_pada | INTEGER | tercetak, tidak berubah otomatis |
 | estimasi_manual | INTEGER (bool) | P-06 |
 | estimasi_terkini_pada | INTEGER | hasil hitung ulang |
@@ -420,6 +432,12 @@ Indeks: `status`, `pelanggan_id`, `dibuat_pada`, `estimasi_nota_pada`.
 | bobot_setara_g_snapshot | INTEGER | |
 | izinkan_desimal_snapshot | INTEGER (bool) | menentukan potongan dapat dibagi (SPEC 3) |
 | subtotal_rp | INTEGER | |
+| biaya_kelas_rp | INTEGER | skema v2: biaya kelas baris ini |
+| biaya_jenis_snapshot, biaya_nilai_snapshot | TEXT, INTEGER | skema v2: biaya kelas yang berlaku saat order dibuat (RB-14) |
+| berat_minimal_g_snapshot, pembulatan_g_snapshot | INTEGER | skema v2: aturan berat saat order dibuat, untuk hitung ulang saat diubah |
+| urutan | INTEGER | skema v2: urutan baris di order/nota |
+
+Saat order diubah (US-505), baris item dihapus lalu ditulis ulang; isi sebelum & sesudah disimpan sebagai JSON di `riwayat_pesanan` bersama alasan.
 
 ### `siklus`
 
@@ -524,6 +542,7 @@ Diisi saat setup awal: 3 kelas kecepatan (BRD 8.2.1), satuan hitung (pcs, pasang
 ## B8. Migrasi
 
 - Versi skema dimulai dari 1; setiap perubahan menaikkan versi dengan langkah migrasi tertulis.
+- **v1 → v2 (Sprint 2):** buat tabel `layanan_biaya_kelas`; tambah kolom `pesanan.diskon_jenis/diskon_nilai` dan kolom snapshot biaya/berat + `urutan` di `item_pesanan`; ubah `jenis_biaya = 'per_kg'` menjadi `'nominal'`; isi durasi pasca-cuci layanan satuan bawaan sesuai P-13 (tanpa menimpa yang sudah ada). Diuji di `test/data/sprint2_repository_test.dart`.
 - Setiap migrasi diuji: database versi N-1 berisi data contoh → dimigrasi → dicek (WBS 8.x).
 - Backup menyimpan versi skema; pulihkan dari versi lebih lama → dimigrasi, dari versi lebih baru → ditolak dengan pesan *"Perbarui aplikasi terlebih dahulu"*.
 
@@ -554,3 +573,4 @@ Diisi saat setup awal: 3 kelas kecepatan (BRD 8.2.1), satuan hitung (pcs, pasang
 | 0.1 | 6 Des 2026 | Draft awal: prinsip, stack, lapisan, struktur folder, alur kunci, keamanan, izin, build & rilis, 8 ADR; model data 22 tabel dengan konvensi, relasi, indeks, query laporan, seed, migrasi; 4 pertanyaan terbuka |
 | 0.2 | 6 Des 2026 | A-02, A-03, A-04 disetujui owner; A-01 (alat script testing) masih terbuka |
 | 0.3 | 7 Des 2026 | Sprint 1: ADR-09 enkripsi SQLite3MultipleCiphers (hasil spike), ADR-10 backup otomatis Android dimatikan; tabel `pengaturan` + `pin_gagal`, `pin_terkunci_sampai`, `langkah_setup`; rincian jeda PIN. Aplikasi berada di folder `beresin_laundry/` pada repositori |
+| 0.4 | 8 Des 2026 | Sprint 2: skema v2 (23 tabel) — tabel `layanan_biaya_kelas` (P-16), kolom diskon di `pesanan`, kolom snapshot biaya/berat + urutan di `item_pesanan`, `per_kg` digabung ke `nominal`; langkah migrasi v1→v2 (B8); ubah order menulis ulang item + jejak di riwayat |

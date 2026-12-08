@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/app_database.dart';
 import '../data/repository/master_repository.dart';
+import '../data/repository/pelanggan_repository.dart';
 import '../data/repository/pengaturan_repository.dart';
+import '../data/repository/pesanan_repository.dart';
 import '../domain/kalender/jam_buka.dart';
 import '../domain/pin/pin.dart';
 
@@ -44,3 +46,33 @@ final mesinProvider = StreamProvider<List<MesinRow>>(
 final layananProvider = StreamProvider<List<LayananDenganSatuan>>(
   (ref) => ref.watch(masterRepositoryProvider).pantauLayanan(),
 );
+
+final pelangganRepositoryProvider = Provider<PelangganRepository>(
+  (ref) => PelangganRepository(ref.watch(databaseProvider)),
+);
+
+final pesananRepositoryProvider = Provider<PesananRepository>(
+  (ref) => PesananRepository(
+    ref.watch(databaseProvider),
+    ref.watch(pengaturanRepositoryProvider),
+  ),
+);
+
+/// Semua layanan (aktif & nonaktif) dengan pasca-cuci & biaya kelas.
+final layananDetailProvider = StreamProvider<List<LayananDetail>>(
+  (ref) => ref.watch(masterRepositoryProvider).pantauLayananDetail(),
+);
+
+/// Semua kelas kecepatan, urut prioritas.
+final kelasProvider = StreamProvider<List<KelasKecepatanRow>>(
+  (ref) => ref.watch(masterRepositoryProvider).pantauKelas(),
+);
+
+final satuanProvider = StreamProvider<List<SatuanHitungRow>>(
+  (ref) => ref.watch(masterRepositoryProvider).pantauSatuan(),
+);
+
+final kategoriPengeluaranProvider =
+    StreamProvider<List<KategoriPengeluaranRow>>(
+      (ref) => ref.watch(masterRepositoryProvider).pantauKategoriPengeluaran(),
+    );

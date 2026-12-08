@@ -88,6 +88,11 @@ class DataBawaan {
     'Lain-lain',
   ];
 
+  /// PRD P-13 (disetujui 7 Des 2026): pasca-cuci layanan satuan.
+  /// Pakai mesin = sama dengan Cuci Kering Lipat.
+  static const pascaSatuanMesin = {reguler: 4, express: 2, kilat: 1};
+  static const pascaSatuanTanpaMesin = {reguler: 24, express: 12, kilat: 6};
+
   /// BRD 8.2.3 & 8.2.4; harga PRD P-11.
   static const layanan = [
     LayananBawaan(
@@ -126,6 +131,7 @@ class DataBawaan {
       hargaRp: 25000,
       satuan: 'pcs',
       bobotSetaraG: 3000,
+      pascaCuciJam: pascaSatuanMesin,
     ),
     LayananBawaan(
       id: 'layanan-bc-queen',
@@ -135,6 +141,7 @@ class DataBawaan {
       hargaRp: 35000,
       satuan: 'pcs',
       bobotSetaraG: 5000,
+      pascaCuciJam: pascaSatuanMesin,
     ),
     LayananBawaan(
       id: 'layanan-selimut',
@@ -144,6 +151,7 @@ class DataBawaan {
       hargaRp: 20000,
       satuan: 'pcs',
       bobotSetaraG: 3000,
+      pascaCuciJam: pascaSatuanMesin,
     ),
     LayananBawaan(
       id: 'layanan-boneka',
@@ -153,6 +161,7 @@ class DataBawaan {
       hargaRp: 25000,
       satuan: 'pcs',
       bobotSetaraG: 2000,
+      pascaCuciJam: pascaSatuanMesin,
     ),
     LayananBawaan(
       id: 'layanan-sepatu',
@@ -162,6 +171,7 @@ class DataBawaan {
       hargaRp: 30000,
       satuan: 'pasang',
       pakaiMesin: false,
+      pascaCuciJam: pascaSatuanTanpaMesin,
     ),
     LayananBawaan(
       id: 'layanan-tas',
@@ -171,6 +181,7 @@ class DataBawaan {
       hargaRp: 35000,
       satuan: 'pcs',
       pakaiMesin: false,
+      pascaCuciJam: pascaSatuanTanpaMesin,
     ),
     LayananBawaan(
       id: 'layanan-karpet',
@@ -181,6 +192,7 @@ class DataBawaan {
       satuan: 'm²',
       izinkanDesimal: true,
       pakaiMesin: false,
+      pascaCuciJam: pascaSatuanTanpaMesin,
     ),
     LayananBawaan(
       id: 'layanan-jas',
@@ -190,6 +202,7 @@ class DataBawaan {
       hargaRp: 25000,
       satuan: 'pcs',
       pakaiMesin: false,
+      pascaCuciJam: pascaSatuanTanpaMesin,
     ),
   ];
 
@@ -266,6 +279,34 @@ class DataBawaan {
               kelasId: e.key,
               durasiMenit: e.value * 60,
             ),
+          );
+        }
+      }
+    });
+  }
+
+  /// Migrasi v1 → v2: isi pasca-cuci P-13 untuk layanan satuan bawaan yang
+  /// masih ada (baris yang sudah ada tidak ditimpa).
+  static Future<void> isiPascaCuciSatuanP13(AppDatabase db) async {
+    final adaLayanan = {
+      for (final l in await db.select(db.layanan).get()) l.id,
+    };
+    final adaKelas = {
+      for (final k in await db.select(db.kelasKecepatan).get()) k.id,
+    };
+    await db.batch((b) {
+      for (final l in layanan.where((l) => l.tipe == 'satuan')) {
+        if (!adaLayanan.contains(l.id)) continue;
+        for (final e in l.pascaCuciJam.entries) {
+          if (!adaKelas.contains(e.key)) continue;
+          b.insert(
+            db.layananPascaCuci,
+            LayananPascaCuciCompanion.insert(
+              layananId: l.id,
+              kelasId: e.key,
+              durasiMenit: e.value * 60,
+            ),
+            mode: InsertMode.insertOrIgnore,
           );
         }
       }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../core/format.dart';
 import '../pengaturan/pengaturan_pages.dart';
 import '../umum/widget_umum.dart';
@@ -30,8 +31,7 @@ class ShellPage extends StatelessWidget {
       floatingActionButton: tampilFab
           ? FloatingActionButton.extended(
               key: const ValueKey('order_baru.fab'),
-              onPressed: () =>
-                  tampilkanPesan(context, 'Order Baru hadir di Sprint 2'),
+              onPressed: () => context.push(Rute.orderBaru),
               icon: const Icon(Icons.add),
               label: const Text('Order Baru'),
             )
@@ -86,6 +86,7 @@ class BerandaPage extends ConsumerWidget {
     final sekarang = ref.watch(clockProvider).now();
     final jam = ref.watch(jamOperasionalProvider).value;
     final mesin = ref.watch(mesinProvider).value ?? const [];
+    final jumlahOrder = ref.watch(jumlahOrderHariIniProvider).value ?? 0;
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(p?.namaLaundry ?? 'BeresIn Laundry')),
@@ -105,17 +106,42 @@ class BerandaPage extends ConsumerWidget {
               subtitle: const Text('Papan mesin & antrian hadir di Sprint 3–4'),
             ),
           ),
-          const SizedBox(height: 32),
-          const LayarKosong(
-            ikon: Icons.receipt_long_outlined,
-            judul: 'Belum ada order hari ini',
-            keterangan: 'Ringkasan omzet, uang masuk, dan cucian siap diambil akan tampil di sini.',
+          Card(
+            child: ListTile(
+              key: const ValueKey('beranda.order_hari_ini'),
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text('$jumlahOrder order hari ini'),
+              subtitle: const Text('Lihat semua di tab Order'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/order'),
+            ),
           ),
+          if (jumlahOrder == 0) ...[
+            const SizedBox(height: 32),
+            LayarKosong(
+              ikon: Icons.receipt_long_outlined,
+              judul: 'Belum ada order hari ini',
+              keterangan:
+                  'Ringkasan omzet, uang masuk, dan cucian siap diambil akan '
+                  'tampil di sini.',
+              aksi: FilledButton.icon(
+                key: const ValueKey('beranda.order_baru'),
+                onPressed: () => context.push(Rute.orderBaru),
+                icon: const Icon(Icons.add),
+                label: const Text('Order Baru'),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+final jumlahOrderHariIniProvider = StreamProvider.autoDispose<int>((ref) {
+  final sekarang = ref.watch(clockProvider).now();
+  return ref.watch(pesananRepositoryProvider).pantauJumlahHariIni(sekarang);
+});
 
 /// Tab yang fiturnya belum dibangun (sesuai jadwal sprint).
 class SegeraHadirPage extends StatelessWidget {
@@ -157,7 +183,9 @@ class LainnyaPage extends StatelessWidget {
       key: ValueKey('lainnya.$kunci'),
       leading: Icon(ikon),
       title: Text(judul),
-      subtitle: info == null ? null : Text(info),
+      subtitle: info == null
+          ? null
+          : Text(rute == null ? 'Hadir di $info' : info),
       enabled: rute != null,
       trailing: rute == null ? null : const Icon(Icons.chevron_right),
       onTap: rute == null ? null : () => context.go(rute),
@@ -177,13 +205,14 @@ class LainnyaPage extends StatelessWidget {
             'pelanggan',
             Icons.people_outline,
             'Pelanggan',
-            info: 'Sprint 2',
+            rute: '/lainnya/pelanggan',
           ),
           menu(
             'master',
             Icons.tune,
-            'Master layanan, kelas & mesin',
-            info: 'Sprint 2–3',
+            'Master data',
+            info: 'Layanan & harga, kelas, mesin, satuan, kategori',
+            rute: '/lainnya/master',
           ),
           menu(
             'pengeluaran',

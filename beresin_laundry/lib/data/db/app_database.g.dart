@@ -2246,7 +2246,9 @@ class KelasKecepatanRow extends DataClass
   /// 1 = tertinggi.
   final int prioritas;
 
-  /// `nominal` / `persen` / `per_kg`.
+  /// Nilai **bawaan** biaya kelas untuk layanan yang belum punya pengaturan
+  /// sendiri (P-16): `persen` / `nominal` (Rp per kg atau per satuan).
+  /// `per_kg` dari skema v1 dibaca sebagai `nominal`.
   final String jenisBiaya;
 
   /// Rupiah, atau persen ×100 (50% = 5000).
@@ -4179,6 +4181,428 @@ class LayananPascaCuciCompanion extends UpdateCompanion<LayananPascaCuciRow> {
   }
 }
 
+class $LayananBiayaKelasTable extends LayananBiayaKelas
+    with TableInfo<$LayananBiayaKelasTable, LayananBiayaKelasRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LayananBiayaKelasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dibuatPadaMeta = const VerificationMeta(
+    'dibuatPada',
+  );
+  @override
+  late final GeneratedColumn<int> dibuatPada = GeneratedColumn<int>(
+    'dibuat_pada',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: sekarangMs,
+  );
+  static const VerificationMeta _diubahPadaMeta = const VerificationMeta(
+    'diubahPada',
+  );
+  @override
+  late final GeneratedColumn<int> diubahPada = GeneratedColumn<int>(
+    'diubah_pada',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    clientDefault: sekarangMs,
+  );
+  static const VerificationMeta _layananIdMeta = const VerificationMeta(
+    'layananId',
+  );
+  @override
+  late final GeneratedColumn<String> layananId = GeneratedColumn<String>(
+    'layanan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES layanan (id)',
+    ),
+  );
+  static const VerificationMeta _kelasIdMeta = const VerificationMeta(
+    'kelasId',
+  );
+  @override
+  late final GeneratedColumn<String> kelasId = GeneratedColumn<String>(
+    'kelas_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kelas_kecepatan (id)',
+    ),
+  );
+  static const VerificationMeta _jenisMeta = const VerificationMeta('jenis');
+  @override
+  late final GeneratedColumn<String> jenis = GeneratedColumn<String>(
+    'jenis',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nilaiMeta = const VerificationMeta('nilai');
+  @override
+  late final GeneratedColumn<int> nilai = GeneratedColumn<int>(
+    'nilai',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    dibuatPada,
+    diubahPada,
+    layananId,
+    kelasId,
+    jenis,
+    nilai,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'layanan_biaya_kelas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LayananBiayaKelasRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('dibuat_pada')) {
+      context.handle(
+        _dibuatPadaMeta,
+        dibuatPada.isAcceptableOrUnknown(data['dibuat_pada']!, _dibuatPadaMeta),
+      );
+    }
+    if (data.containsKey('diubah_pada')) {
+      context.handle(
+        _diubahPadaMeta,
+        diubahPada.isAcceptableOrUnknown(data['diubah_pada']!, _diubahPadaMeta),
+      );
+    }
+    if (data.containsKey('layanan_id')) {
+      context.handle(
+        _layananIdMeta,
+        layananId.isAcceptableOrUnknown(data['layanan_id']!, _layananIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_layananIdMeta);
+    }
+    if (data.containsKey('kelas_id')) {
+      context.handle(
+        _kelasIdMeta,
+        kelasId.isAcceptableOrUnknown(data['kelas_id']!, _kelasIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kelasIdMeta);
+    }
+    if (data.containsKey('jenis')) {
+      context.handle(
+        _jenisMeta,
+        jenis.isAcceptableOrUnknown(data['jenis']!, _jenisMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jenisMeta);
+    }
+    if (data.containsKey('nilai')) {
+      context.handle(
+        _nilaiMeta,
+        nilai.isAcceptableOrUnknown(data['nilai']!, _nilaiMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nilaiMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {layananId, kelasId};
+  @override
+  LayananBiayaKelasRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LayananBiayaKelasRow(
+      dibuatPada: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dibuat_pada'],
+      )!,
+      diubahPada: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diubah_pada'],
+      )!,
+      layananId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}layanan_id'],
+      )!,
+      kelasId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kelas_id'],
+      )!,
+      jenis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jenis'],
+      )!,
+      nilai: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nilai'],
+      )!,
+    );
+  }
+
+  @override
+  $LayananBiayaKelasTable createAlias(String alias) {
+    return $LayananBiayaKelasTable(attachedDatabase, alias);
+  }
+}
+
+class LayananBiayaKelasRow extends DataClass
+    implements Insertable<LayananBiayaKelasRow> {
+  final int dibuatPada;
+  final int diubahPada;
+  final String layananId;
+  final String kelasId;
+
+  /// `persen` / `nominal`.
+  final String jenis;
+
+  /// Persen ×100, atau Rupiah per satuan hitung.
+  final int nilai;
+  const LayananBiayaKelasRow({
+    required this.dibuatPada,
+    required this.diubahPada,
+    required this.layananId,
+    required this.kelasId,
+    required this.jenis,
+    required this.nilai,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['dibuat_pada'] = Variable<int>(dibuatPada);
+    map['diubah_pada'] = Variable<int>(diubahPada);
+    map['layanan_id'] = Variable<String>(layananId);
+    map['kelas_id'] = Variable<String>(kelasId);
+    map['jenis'] = Variable<String>(jenis);
+    map['nilai'] = Variable<int>(nilai);
+    return map;
+  }
+
+  LayananBiayaKelasCompanion toCompanion(bool nullToAbsent) {
+    return LayananBiayaKelasCompanion(
+      dibuatPada: Value(dibuatPada),
+      diubahPada: Value(diubahPada),
+      layananId: Value(layananId),
+      kelasId: Value(kelasId),
+      jenis: Value(jenis),
+      nilai: Value(nilai),
+    );
+  }
+
+  factory LayananBiayaKelasRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LayananBiayaKelasRow(
+      dibuatPada: serializer.fromJson<int>(json['dibuatPada']),
+      diubahPada: serializer.fromJson<int>(json['diubahPada']),
+      layananId: serializer.fromJson<String>(json['layananId']),
+      kelasId: serializer.fromJson<String>(json['kelasId']),
+      jenis: serializer.fromJson<String>(json['jenis']),
+      nilai: serializer.fromJson<int>(json['nilai']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'dibuatPada': serializer.toJson<int>(dibuatPada),
+      'diubahPada': serializer.toJson<int>(diubahPada),
+      'layananId': serializer.toJson<String>(layananId),
+      'kelasId': serializer.toJson<String>(kelasId),
+      'jenis': serializer.toJson<String>(jenis),
+      'nilai': serializer.toJson<int>(nilai),
+    };
+  }
+
+  LayananBiayaKelasRow copyWith({
+    int? dibuatPada,
+    int? diubahPada,
+    String? layananId,
+    String? kelasId,
+    String? jenis,
+    int? nilai,
+  }) => LayananBiayaKelasRow(
+    dibuatPada: dibuatPada ?? this.dibuatPada,
+    diubahPada: diubahPada ?? this.diubahPada,
+    layananId: layananId ?? this.layananId,
+    kelasId: kelasId ?? this.kelasId,
+    jenis: jenis ?? this.jenis,
+    nilai: nilai ?? this.nilai,
+  );
+  LayananBiayaKelasRow copyWithCompanion(LayananBiayaKelasCompanion data) {
+    return LayananBiayaKelasRow(
+      dibuatPada: data.dibuatPada.present
+          ? data.dibuatPada.value
+          : this.dibuatPada,
+      diubahPada: data.diubahPada.present
+          ? data.diubahPada.value
+          : this.diubahPada,
+      layananId: data.layananId.present ? data.layananId.value : this.layananId,
+      kelasId: data.kelasId.present ? data.kelasId.value : this.kelasId,
+      jenis: data.jenis.present ? data.jenis.value : this.jenis,
+      nilai: data.nilai.present ? data.nilai.value : this.nilai,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LayananBiayaKelasRow(')
+          ..write('dibuatPada: $dibuatPada, ')
+          ..write('diubahPada: $diubahPada, ')
+          ..write('layananId: $layananId, ')
+          ..write('kelasId: $kelasId, ')
+          ..write('jenis: $jenis, ')
+          ..write('nilai: $nilai')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(dibuatPada, diubahPada, layananId, kelasId, jenis, nilai);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LayananBiayaKelasRow &&
+          other.dibuatPada == this.dibuatPada &&
+          other.diubahPada == this.diubahPada &&
+          other.layananId == this.layananId &&
+          other.kelasId == this.kelasId &&
+          other.jenis == this.jenis &&
+          other.nilai == this.nilai);
+}
+
+class LayananBiayaKelasCompanion extends UpdateCompanion<LayananBiayaKelasRow> {
+  final Value<int> dibuatPada;
+  final Value<int> diubahPada;
+  final Value<String> layananId;
+  final Value<String> kelasId;
+  final Value<String> jenis;
+  final Value<int> nilai;
+  final Value<int> rowid;
+  const LayananBiayaKelasCompanion({
+    this.dibuatPada = const Value.absent(),
+    this.diubahPada = const Value.absent(),
+    this.layananId = const Value.absent(),
+    this.kelasId = const Value.absent(),
+    this.jenis = const Value.absent(),
+    this.nilai = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LayananBiayaKelasCompanion.insert({
+    this.dibuatPada = const Value.absent(),
+    this.diubahPada = const Value.absent(),
+    required String layananId,
+    required String kelasId,
+    required String jenis,
+    required int nilai,
+    this.rowid = const Value.absent(),
+  }) : layananId = Value(layananId),
+       kelasId = Value(kelasId),
+       jenis = Value(jenis),
+       nilai = Value(nilai);
+  static Insertable<LayananBiayaKelasRow> custom({
+    Expression<int>? dibuatPada,
+    Expression<int>? diubahPada,
+    Expression<String>? layananId,
+    Expression<String>? kelasId,
+    Expression<String>? jenis,
+    Expression<int>? nilai,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (dibuatPada != null) 'dibuat_pada': dibuatPada,
+      if (diubahPada != null) 'diubah_pada': diubahPada,
+      if (layananId != null) 'layanan_id': layananId,
+      if (kelasId != null) 'kelas_id': kelasId,
+      if (jenis != null) 'jenis': jenis,
+      if (nilai != null) 'nilai': nilai,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LayananBiayaKelasCompanion copyWith({
+    Value<int>? dibuatPada,
+    Value<int>? diubahPada,
+    Value<String>? layananId,
+    Value<String>? kelasId,
+    Value<String>? jenis,
+    Value<int>? nilai,
+    Value<int>? rowid,
+  }) {
+    return LayananBiayaKelasCompanion(
+      dibuatPada: dibuatPada ?? this.dibuatPada,
+      diubahPada: diubahPada ?? this.diubahPada,
+      layananId: layananId ?? this.layananId,
+      kelasId: kelasId ?? this.kelasId,
+      jenis: jenis ?? this.jenis,
+      nilai: nilai ?? this.nilai,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (dibuatPada.present) {
+      map['dibuat_pada'] = Variable<int>(dibuatPada.value);
+    }
+    if (diubahPada.present) {
+      map['diubah_pada'] = Variable<int>(diubahPada.value);
+    }
+    if (layananId.present) {
+      map['layanan_id'] = Variable<String>(layananId.value);
+    }
+    if (kelasId.present) {
+      map['kelas_id'] = Variable<String>(kelasId.value);
+    }
+    if (jenis.present) {
+      map['jenis'] = Variable<String>(jenis.value);
+    }
+    if (nilai.present) {
+      map['nilai'] = Variable<int>(nilai.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LayananBiayaKelasCompanion(')
+          ..write('dibuatPada: $dibuatPada, ')
+          ..write('diubahPada: $diubahPada, ')
+          ..write('layananId: $layananId, ')
+          ..write('kelasId: $kelasId, ')
+          ..write('jenis: $jenis, ')
+          ..write('nilai: $nilai, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $MesinTable extends Mesin with TableInfo<$MesinTable, MesinRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5806,6 +6230,28 @@ class $PesananTable extends Pesanan with TableInfo<$PesananTable, PesananRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _diskonJenisMeta = const VerificationMeta(
+    'diskonJenis',
+  );
+  @override
+  late final GeneratedColumn<String> diskonJenis = GeneratedColumn<String>(
+    'diskon_jenis',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _diskonNilaiMeta = const VerificationMeta(
+    'diskonNilai',
+  );
+  @override
+  late final GeneratedColumn<int> diskonNilai = GeneratedColumn<int>(
+    'diskon_nilai',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _totalRpMeta = const VerificationMeta(
     'totalRp',
   );
@@ -5971,6 +6417,8 @@ class $PesananTable extends Pesanan with TableInfo<$PesananTable, PesananRow> {
     subtotalRp,
     biayaKelasRp,
     diskonRp,
+    diskonJenis,
+    diskonNilai,
     totalRp,
     estimasiNotaPada,
     estimasiManual,
@@ -6175,6 +6623,24 @@ class $PesananTable extends Pesanan with TableInfo<$PesananTable, PesananRow> {
         diskonRp.isAcceptableOrUnknown(data['diskon_rp']!, _diskonRpMeta),
       );
     }
+    if (data.containsKey('diskon_jenis')) {
+      context.handle(
+        _diskonJenisMeta,
+        diskonJenis.isAcceptableOrUnknown(
+          data['diskon_jenis']!,
+          _diskonJenisMeta,
+        ),
+      );
+    }
+    if (data.containsKey('diskon_nilai')) {
+      context.handle(
+        _diskonNilaiMeta,
+        diskonNilai.isAcceptableOrUnknown(
+          data['diskon_nilai']!,
+          _diskonNilaiMeta,
+        ),
+      );
+    }
     if (data.containsKey('total_rp')) {
       context.handle(
         _totalRpMeta,
@@ -6374,6 +6840,14 @@ class $PesananTable extends Pesanan with TableInfo<$PesananTable, PesananRow> {
         DriftSqlType.int,
         data['${effectivePrefix}diskon_rp'],
       )!,
+      diskonJenis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}diskon_jenis'],
+      ),
+      diskonNilai: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diskon_nilai'],
+      ),
       totalRp: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}total_rp'],
@@ -6458,6 +6932,10 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
   final int subtotalRp;
   final int biayaKelasRp;
   final int diskonRp;
+
+  /// Skema v2: isian diskon owner (`nominal` / `persen`) agar bisa diubah.
+  final String? diskonJenis;
+  final int? diskonNilai;
   final int totalRp;
   final int estimasiNotaPada;
   final bool estimasiManual;
@@ -6492,6 +6970,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
     required this.subtotalRp,
     required this.biayaKelasRp,
     required this.diskonRp,
+    this.diskonJenis,
+    this.diskonNilai,
     required this.totalRp,
     required this.estimasiNotaPada,
     required this.estimasiManual,
@@ -6539,6 +7019,12 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
     map['subtotal_rp'] = Variable<int>(subtotalRp);
     map['biaya_kelas_rp'] = Variable<int>(biayaKelasRp);
     map['diskon_rp'] = Variable<int>(diskonRp);
+    if (!nullToAbsent || diskonJenis != null) {
+      map['diskon_jenis'] = Variable<String>(diskonJenis);
+    }
+    if (!nullToAbsent || diskonNilai != null) {
+      map['diskon_nilai'] = Variable<int>(diskonNilai);
+    }
     map['total_rp'] = Variable<int>(totalRp);
     map['estimasi_nota_pada'] = Variable<int>(estimasiNotaPada);
     map['estimasi_manual'] = Variable<bool>(estimasiManual);
@@ -6603,6 +7089,12 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
       subtotalRp: Value(subtotalRp),
       biayaKelasRp: Value(biayaKelasRp),
       diskonRp: Value(diskonRp),
+      diskonJenis: diskonJenis == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diskonJenis),
+      diskonNilai: diskonNilai == null && nullToAbsent
+          ? const Value.absent()
+          : Value(diskonNilai),
       totalRp: Value(totalRp),
       estimasiNotaPada: Value(estimasiNotaPada),
       estimasiManual: Value(estimasiManual),
@@ -6669,6 +7161,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
       subtotalRp: serializer.fromJson<int>(json['subtotalRp']),
       biayaKelasRp: serializer.fromJson<int>(json['biayaKelasRp']),
       diskonRp: serializer.fromJson<int>(json['diskonRp']),
+      diskonJenis: serializer.fromJson<String?>(json['diskonJenis']),
+      diskonNilai: serializer.fromJson<int?>(json['diskonNilai']),
       totalRp: serializer.fromJson<int>(json['totalRp']),
       estimasiNotaPada: serializer.fromJson<int>(json['estimasiNotaPada']),
       estimasiManual: serializer.fromJson<bool>(json['estimasiManual']),
@@ -6712,6 +7206,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
       'subtotalRp': serializer.toJson<int>(subtotalRp),
       'biayaKelasRp': serializer.toJson<int>(biayaKelasRp),
       'diskonRp': serializer.toJson<int>(diskonRp),
+      'diskonJenis': serializer.toJson<String?>(diskonJenis),
+      'diskonNilai': serializer.toJson<int?>(diskonNilai),
       'totalRp': serializer.toJson<int>(totalRp),
       'estimasiNotaPada': serializer.toJson<int>(estimasiNotaPada),
       'estimasiManual': serializer.toJson<bool>(estimasiManual),
@@ -6749,6 +7245,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
     int? subtotalRp,
     int? biayaKelasRp,
     int? diskonRp,
+    Value<String?> diskonJenis = const Value.absent(),
+    Value<int?> diskonNilai = const Value.absent(),
     int? totalRp,
     int? estimasiNotaPada,
     bool? estimasiManual,
@@ -6787,6 +7285,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
     subtotalRp: subtotalRp ?? this.subtotalRp,
     biayaKelasRp: biayaKelasRp ?? this.biayaKelasRp,
     diskonRp: diskonRp ?? this.diskonRp,
+    diskonJenis: diskonJenis.present ? diskonJenis.value : this.diskonJenis,
+    diskonNilai: diskonNilai.present ? diskonNilai.value : this.diskonNilai,
     totalRp: totalRp ?? this.totalRp,
     estimasiNotaPada: estimasiNotaPada ?? this.estimasiNotaPada,
     estimasiManual: estimasiManual ?? this.estimasiManual,
@@ -6861,6 +7361,12 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
           ? data.biayaKelasRp.value
           : this.biayaKelasRp,
       diskonRp: data.diskonRp.present ? data.diskonRp.value : this.diskonRp,
+      diskonJenis: data.diskonJenis.present
+          ? data.diskonJenis.value
+          : this.diskonJenis,
+      diskonNilai: data.diskonNilai.present
+          ? data.diskonNilai.value
+          : this.diskonNilai,
       totalRp: data.totalRp.present ? data.totalRp.value : this.totalRp,
       estimasiNotaPada: data.estimasiNotaPada.present
           ? data.estimasiNotaPada.value
@@ -6922,6 +7428,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
           ..write('subtotalRp: $subtotalRp, ')
           ..write('biayaKelasRp: $biayaKelasRp, ')
           ..write('diskonRp: $diskonRp, ')
+          ..write('diskonJenis: $diskonJenis, ')
+          ..write('diskonNilai: $diskonNilai, ')
           ..write('totalRp: $totalRp, ')
           ..write('estimasiNotaPada: $estimasiNotaPada, ')
           ..write('estimasiManual: $estimasiManual, ')
@@ -6961,6 +7469,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
     subtotalRp,
     biayaKelasRp,
     diskonRp,
+    diskonJenis,
+    diskonNilai,
     totalRp,
     estimasiNotaPada,
     estimasiManual,
@@ -6999,6 +7509,8 @@ class PesananRow extends DataClass implements Insertable<PesananRow> {
           other.subtotalRp == this.subtotalRp &&
           other.biayaKelasRp == this.biayaKelasRp &&
           other.diskonRp == this.diskonRp &&
+          other.diskonJenis == this.diskonJenis &&
+          other.diskonNilai == this.diskonNilai &&
           other.totalRp == this.totalRp &&
           other.estimasiNotaPada == this.estimasiNotaPada &&
           other.estimasiManual == this.estimasiManual &&
@@ -7035,6 +7547,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
   final Value<int> subtotalRp;
   final Value<int> biayaKelasRp;
   final Value<int> diskonRp;
+  final Value<String?> diskonJenis;
+  final Value<int?> diskonNilai;
   final Value<int> totalRp;
   final Value<int> estimasiNotaPada;
   final Value<bool> estimasiManual;
@@ -7070,6 +7584,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
     this.subtotalRp = const Value.absent(),
     this.biayaKelasRp = const Value.absent(),
     this.diskonRp = const Value.absent(),
+    this.diskonJenis = const Value.absent(),
+    this.diskonNilai = const Value.absent(),
     this.totalRp = const Value.absent(),
     this.estimasiNotaPada = const Value.absent(),
     this.estimasiManual = const Value.absent(),
@@ -7106,6 +7622,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
     required int subtotalRp,
     this.biayaKelasRp = const Value.absent(),
     this.diskonRp = const Value.absent(),
+    this.diskonJenis = const Value.absent(),
+    this.diskonNilai = const Value.absent(),
     required int totalRp,
     required int estimasiNotaPada,
     this.estimasiManual = const Value.absent(),
@@ -7153,6 +7671,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
     Expression<int>? subtotalRp,
     Expression<int>? biayaKelasRp,
     Expression<int>? diskonRp,
+    Expression<String>? diskonJenis,
+    Expression<int>? diskonNilai,
     Expression<int>? totalRp,
     Expression<int>? estimasiNotaPada,
     Expression<bool>? estimasiManual,
@@ -7193,6 +7713,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
       if (subtotalRp != null) 'subtotal_rp': subtotalRp,
       if (biayaKelasRp != null) 'biaya_kelas_rp': biayaKelasRp,
       if (diskonRp != null) 'diskon_rp': diskonRp,
+      if (diskonJenis != null) 'diskon_jenis': diskonJenis,
+      if (diskonNilai != null) 'diskon_nilai': diskonNilai,
       if (totalRp != null) 'total_rp': totalRp,
       if (estimasiNotaPada != null) 'estimasi_nota_pada': estimasiNotaPada,
       if (estimasiManual != null) 'estimasi_manual': estimasiManual,
@@ -7232,6 +7754,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
     Value<int>? subtotalRp,
     Value<int>? biayaKelasRp,
     Value<int>? diskonRp,
+    Value<String?>? diskonJenis,
+    Value<int?>? diskonNilai,
     Value<int>? totalRp,
     Value<int>? estimasiNotaPada,
     Value<bool>? estimasiManual,
@@ -7272,6 +7796,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
       subtotalRp: subtotalRp ?? this.subtotalRp,
       biayaKelasRp: biayaKelasRp ?? this.biayaKelasRp,
       diskonRp: diskonRp ?? this.diskonRp,
+      diskonJenis: diskonJenis ?? this.diskonJenis,
+      diskonNilai: diskonNilai ?? this.diskonNilai,
       totalRp: totalRp ?? this.totalRp,
       estimasiNotaPada: estimasiNotaPada ?? this.estimasiNotaPada,
       estimasiManual: estimasiManual ?? this.estimasiManual,
@@ -7362,6 +7888,12 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
     if (diskonRp.present) {
       map['diskon_rp'] = Variable<int>(diskonRp.value);
     }
+    if (diskonJenis.present) {
+      map['diskon_jenis'] = Variable<String>(diskonJenis.value);
+    }
+    if (diskonNilai.present) {
+      map['diskon_nilai'] = Variable<int>(diskonNilai.value);
+    }
     if (totalRp.present) {
       map['total_rp'] = Variable<int>(totalRp.value);
     }
@@ -7428,6 +7960,8 @@ class PesananCompanion extends UpdateCompanion<PesananRow> {
           ..write('subtotalRp: $subtotalRp, ')
           ..write('biayaKelasRp: $biayaKelasRp, ')
           ..write('diskonRp: $diskonRp, ')
+          ..write('diskonJenis: $diskonJenis, ')
+          ..write('diskonNilai: $diskonNilai, ')
           ..write('totalRp: $totalRp, ')
           ..write('estimasiNotaPada: $estimasiNotaPada, ')
           ..write('estimasiManual: $estimasiManual, ')
@@ -7638,6 +8172,73 @@ class $ItemPesananTable extends ItemPesanan
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _biayaKelasRpMeta = const VerificationMeta(
+    'biayaKelasRp',
+  );
+  @override
+  late final GeneratedColumn<int> biayaKelasRp = GeneratedColumn<int>(
+    'biaya_kelas_rp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _biayaJenisSnapshotMeta =
+      const VerificationMeta('biayaJenisSnapshot');
+  @override
+  late final GeneratedColumn<String> biayaJenisSnapshot =
+      GeneratedColumn<String>(
+        'biaya_jenis_snapshot',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('nominal'),
+      );
+  static const VerificationMeta _biayaNilaiSnapshotMeta =
+      const VerificationMeta('biayaNilaiSnapshot');
+  @override
+  late final GeneratedColumn<int> biayaNilaiSnapshot = GeneratedColumn<int>(
+    'biaya_nilai_snapshot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _beratMinimalGSnapshotMeta =
+      const VerificationMeta('beratMinimalGSnapshot');
+  @override
+  late final GeneratedColumn<int> beratMinimalGSnapshot = GeneratedColumn<int>(
+    'berat_minimal_g_snapshot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _pembulatanGSnapshotMeta =
+      const VerificationMeta('pembulatanGSnapshot');
+  @override
+  late final GeneratedColumn<int> pembulatanGSnapshot = GeneratedColumn<int>(
+    'pembulatan_g_snapshot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(100),
+  );
+  static const VerificationMeta _urutanMeta = const VerificationMeta('urutan');
+  @override
+  late final GeneratedColumn<int> urutan = GeneratedColumn<int>(
+    'urutan',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7656,6 +8257,12 @@ class $ItemPesananTable extends ItemPesanan
     bobotSetaraGSnapshot,
     izinkanDesimalSnapshot,
     subtotalRp,
+    biayaKelasRp,
+    biayaJenisSnapshot,
+    biayaNilaiSnapshot,
+    beratMinimalGSnapshot,
+    pembulatanGSnapshot,
+    urutan,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7803,6 +8410,57 @@ class $ItemPesananTable extends ItemPesanan
     } else if (isInserting) {
       context.missing(_subtotalRpMeta);
     }
+    if (data.containsKey('biaya_kelas_rp')) {
+      context.handle(
+        _biayaKelasRpMeta,
+        biayaKelasRp.isAcceptableOrUnknown(
+          data['biaya_kelas_rp']!,
+          _biayaKelasRpMeta,
+        ),
+      );
+    }
+    if (data.containsKey('biaya_jenis_snapshot')) {
+      context.handle(
+        _biayaJenisSnapshotMeta,
+        biayaJenisSnapshot.isAcceptableOrUnknown(
+          data['biaya_jenis_snapshot']!,
+          _biayaJenisSnapshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('biaya_nilai_snapshot')) {
+      context.handle(
+        _biayaNilaiSnapshotMeta,
+        biayaNilaiSnapshot.isAcceptableOrUnknown(
+          data['biaya_nilai_snapshot']!,
+          _biayaNilaiSnapshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('berat_minimal_g_snapshot')) {
+      context.handle(
+        _beratMinimalGSnapshotMeta,
+        beratMinimalGSnapshot.isAcceptableOrUnknown(
+          data['berat_minimal_g_snapshot']!,
+          _beratMinimalGSnapshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pembulatan_g_snapshot')) {
+      context.handle(
+        _pembulatanGSnapshotMeta,
+        pembulatanGSnapshot.isAcceptableOrUnknown(
+          data['pembulatan_g_snapshot']!,
+          _pembulatanGSnapshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('urutan')) {
+      context.handle(
+        _urutanMeta,
+        urutan.isAcceptableOrUnknown(data['urutan']!, _urutanMeta),
+      );
+    }
     return context;
   }
 
@@ -7876,6 +8534,30 @@ class $ItemPesananTable extends ItemPesanan
         DriftSqlType.int,
         data['${effectivePrefix}subtotal_rp'],
       )!,
+      biayaKelasRp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}biaya_kelas_rp'],
+      )!,
+      biayaJenisSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}biaya_jenis_snapshot'],
+      )!,
+      biayaNilaiSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}biaya_nilai_snapshot'],
+      )!,
+      beratMinimalGSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}berat_minimal_g_snapshot'],
+      )!,
+      pembulatanGSnapshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pembulatan_g_snapshot'],
+      )!,
+      urutan: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}urutan'],
+      )!,
     );
   }
 
@@ -7901,7 +8583,15 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
   final bool pakaiMesinSnapshot;
   final int? bobotSetaraGSnapshot;
   final bool izinkanDesimalSnapshot;
+
+  /// Harga normal (jumlah tertagih × harga), tanpa biaya kelas.
   final int subtotalRp;
+  final int biayaKelasRp;
+  final String biayaJenisSnapshot;
+  final int biayaNilaiSnapshot;
+  final int beratMinimalGSnapshot;
+  final int pembulatanGSnapshot;
+  final int urutan;
   const ItemPesananRow({
     required this.id,
     required this.dibuatPada,
@@ -7919,6 +8609,12 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
     this.bobotSetaraGSnapshot,
     required this.izinkanDesimalSnapshot,
     required this.subtotalRp,
+    required this.biayaKelasRp,
+    required this.biayaJenisSnapshot,
+    required this.biayaNilaiSnapshot,
+    required this.beratMinimalGSnapshot,
+    required this.pembulatanGSnapshot,
+    required this.urutan,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7949,6 +8645,12 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
     }
     map['izinkan_desimal_snapshot'] = Variable<bool>(izinkanDesimalSnapshot);
     map['subtotal_rp'] = Variable<int>(subtotalRp);
+    map['biaya_kelas_rp'] = Variable<int>(biayaKelasRp);
+    map['biaya_jenis_snapshot'] = Variable<String>(biayaJenisSnapshot);
+    map['biaya_nilai_snapshot'] = Variable<int>(biayaNilaiSnapshot);
+    map['berat_minimal_g_snapshot'] = Variable<int>(beratMinimalGSnapshot);
+    map['pembulatan_g_snapshot'] = Variable<int>(pembulatanGSnapshot);
+    map['urutan'] = Variable<int>(urutan);
     return map;
   }
 
@@ -7980,6 +8682,12 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
           : Value(bobotSetaraGSnapshot),
       izinkanDesimalSnapshot: Value(izinkanDesimalSnapshot),
       subtotalRp: Value(subtotalRp),
+      biayaKelasRp: Value(biayaKelasRp),
+      biayaJenisSnapshot: Value(biayaJenisSnapshot),
+      biayaNilaiSnapshot: Value(biayaNilaiSnapshot),
+      beratMinimalGSnapshot: Value(beratMinimalGSnapshot),
+      pembulatanGSnapshot: Value(pembulatanGSnapshot),
+      urutan: Value(urutan),
     );
   }
 
@@ -8009,6 +8717,18 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
         json['izinkanDesimalSnapshot'],
       ),
       subtotalRp: serializer.fromJson<int>(json['subtotalRp']),
+      biayaKelasRp: serializer.fromJson<int>(json['biayaKelasRp']),
+      biayaJenisSnapshot: serializer.fromJson<String>(
+        json['biayaJenisSnapshot'],
+      ),
+      biayaNilaiSnapshot: serializer.fromJson<int>(json['biayaNilaiSnapshot']),
+      beratMinimalGSnapshot: serializer.fromJson<int>(
+        json['beratMinimalGSnapshot'],
+      ),
+      pembulatanGSnapshot: serializer.fromJson<int>(
+        json['pembulatanGSnapshot'],
+      ),
+      urutan: serializer.fromJson<int>(json['urutan']),
     );
   }
   @override
@@ -8031,6 +8751,12 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
       'bobotSetaraGSnapshot': serializer.toJson<int?>(bobotSetaraGSnapshot),
       'izinkanDesimalSnapshot': serializer.toJson<bool>(izinkanDesimalSnapshot),
       'subtotalRp': serializer.toJson<int>(subtotalRp),
+      'biayaKelasRp': serializer.toJson<int>(biayaKelasRp),
+      'biayaJenisSnapshot': serializer.toJson<String>(biayaJenisSnapshot),
+      'biayaNilaiSnapshot': serializer.toJson<int>(biayaNilaiSnapshot),
+      'beratMinimalGSnapshot': serializer.toJson<int>(beratMinimalGSnapshot),
+      'pembulatanGSnapshot': serializer.toJson<int>(pembulatanGSnapshot),
+      'urutan': serializer.toJson<int>(urutan),
     };
   }
 
@@ -8051,6 +8777,12 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
     Value<int?> bobotSetaraGSnapshot = const Value.absent(),
     bool? izinkanDesimalSnapshot,
     int? subtotalRp,
+    int? biayaKelasRp,
+    String? biayaJenisSnapshot,
+    int? biayaNilaiSnapshot,
+    int? beratMinimalGSnapshot,
+    int? pembulatanGSnapshot,
+    int? urutan,
   }) => ItemPesananRow(
     id: id ?? this.id,
     dibuatPada: dibuatPada ?? this.dibuatPada,
@@ -8073,6 +8805,12 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
     izinkanDesimalSnapshot:
         izinkanDesimalSnapshot ?? this.izinkanDesimalSnapshot,
     subtotalRp: subtotalRp ?? this.subtotalRp,
+    biayaKelasRp: biayaKelasRp ?? this.biayaKelasRp,
+    biayaJenisSnapshot: biayaJenisSnapshot ?? this.biayaJenisSnapshot,
+    biayaNilaiSnapshot: biayaNilaiSnapshot ?? this.biayaNilaiSnapshot,
+    beratMinimalGSnapshot: beratMinimalGSnapshot ?? this.beratMinimalGSnapshot,
+    pembulatanGSnapshot: pembulatanGSnapshot ?? this.pembulatanGSnapshot,
+    urutan: urutan ?? this.urutan,
   );
   ItemPesananRow copyWithCompanion(ItemPesananCompanion data) {
     return ItemPesananRow(
@@ -8116,6 +8854,22 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
       subtotalRp: data.subtotalRp.present
           ? data.subtotalRp.value
           : this.subtotalRp,
+      biayaKelasRp: data.biayaKelasRp.present
+          ? data.biayaKelasRp.value
+          : this.biayaKelasRp,
+      biayaJenisSnapshot: data.biayaJenisSnapshot.present
+          ? data.biayaJenisSnapshot.value
+          : this.biayaJenisSnapshot,
+      biayaNilaiSnapshot: data.biayaNilaiSnapshot.present
+          ? data.biayaNilaiSnapshot.value
+          : this.biayaNilaiSnapshot,
+      beratMinimalGSnapshot: data.beratMinimalGSnapshot.present
+          ? data.beratMinimalGSnapshot.value
+          : this.beratMinimalGSnapshot,
+      pembulatanGSnapshot: data.pembulatanGSnapshot.present
+          ? data.pembulatanGSnapshot.value
+          : this.pembulatanGSnapshot,
+      urutan: data.urutan.present ? data.urutan.value : this.urutan,
     );
   }
 
@@ -8137,13 +8891,19 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
           ..write('pakaiMesinSnapshot: $pakaiMesinSnapshot, ')
           ..write('bobotSetaraGSnapshot: $bobotSetaraGSnapshot, ')
           ..write('izinkanDesimalSnapshot: $izinkanDesimalSnapshot, ')
-          ..write('subtotalRp: $subtotalRp')
+          ..write('subtotalRp: $subtotalRp, ')
+          ..write('biayaKelasRp: $biayaKelasRp, ')
+          ..write('biayaJenisSnapshot: $biayaJenisSnapshot, ')
+          ..write('biayaNilaiSnapshot: $biayaNilaiSnapshot, ')
+          ..write('beratMinimalGSnapshot: $beratMinimalGSnapshot, ')
+          ..write('pembulatanGSnapshot: $pembulatanGSnapshot, ')
+          ..write('urutan: $urutan')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     dibuatPada,
     diubahPada,
@@ -8160,7 +8920,13 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
     bobotSetaraGSnapshot,
     izinkanDesimalSnapshot,
     subtotalRp,
-  );
+    biayaKelasRp,
+    biayaJenisSnapshot,
+    biayaNilaiSnapshot,
+    beratMinimalGSnapshot,
+    pembulatanGSnapshot,
+    urutan,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -8180,7 +8946,13 @@ class ItemPesananRow extends DataClass implements Insertable<ItemPesananRow> {
           other.pakaiMesinSnapshot == this.pakaiMesinSnapshot &&
           other.bobotSetaraGSnapshot == this.bobotSetaraGSnapshot &&
           other.izinkanDesimalSnapshot == this.izinkanDesimalSnapshot &&
-          other.subtotalRp == this.subtotalRp);
+          other.subtotalRp == this.subtotalRp &&
+          other.biayaKelasRp == this.biayaKelasRp &&
+          other.biayaJenisSnapshot == this.biayaJenisSnapshot &&
+          other.biayaNilaiSnapshot == this.biayaNilaiSnapshot &&
+          other.beratMinimalGSnapshot == this.beratMinimalGSnapshot &&
+          other.pembulatanGSnapshot == this.pembulatanGSnapshot &&
+          other.urutan == this.urutan);
 }
 
 class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
@@ -8200,6 +8972,12 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
   final Value<int?> bobotSetaraGSnapshot;
   final Value<bool> izinkanDesimalSnapshot;
   final Value<int> subtotalRp;
+  final Value<int> biayaKelasRp;
+  final Value<String> biayaJenisSnapshot;
+  final Value<int> biayaNilaiSnapshot;
+  final Value<int> beratMinimalGSnapshot;
+  final Value<int> pembulatanGSnapshot;
+  final Value<int> urutan;
   final Value<int> rowid;
   const ItemPesananCompanion({
     this.id = const Value.absent(),
@@ -8218,6 +8996,12 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
     this.bobotSetaraGSnapshot = const Value.absent(),
     this.izinkanDesimalSnapshot = const Value.absent(),
     this.subtotalRp = const Value.absent(),
+    this.biayaKelasRp = const Value.absent(),
+    this.biayaJenisSnapshot = const Value.absent(),
+    this.biayaNilaiSnapshot = const Value.absent(),
+    this.beratMinimalGSnapshot = const Value.absent(),
+    this.pembulatanGSnapshot = const Value.absent(),
+    this.urutan = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ItemPesananCompanion.insert({
@@ -8237,6 +9021,12 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
     this.bobotSetaraGSnapshot = const Value.absent(),
     this.izinkanDesimalSnapshot = const Value.absent(),
     required int subtotalRp,
+    this.biayaKelasRp = const Value.absent(),
+    this.biayaJenisSnapshot = const Value.absent(),
+    this.biayaNilaiSnapshot = const Value.absent(),
+    this.beratMinimalGSnapshot = const Value.absent(),
+    this.pembulatanGSnapshot = const Value.absent(),
+    this.urutan = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : pesananId = Value(pesananId),
        layananId = Value(layananId),
@@ -8262,6 +9052,12 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
     Expression<int>? bobotSetaraGSnapshot,
     Expression<bool>? izinkanDesimalSnapshot,
     Expression<int>? subtotalRp,
+    Expression<int>? biayaKelasRp,
+    Expression<String>? biayaJenisSnapshot,
+    Expression<int>? biayaNilaiSnapshot,
+    Expression<int>? beratMinimalGSnapshot,
+    Expression<int>? pembulatanGSnapshot,
+    Expression<int>? urutan,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -8284,6 +9080,16 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
       if (izinkanDesimalSnapshot != null)
         'izinkan_desimal_snapshot': izinkanDesimalSnapshot,
       if (subtotalRp != null) 'subtotal_rp': subtotalRp,
+      if (biayaKelasRp != null) 'biaya_kelas_rp': biayaKelasRp,
+      if (biayaJenisSnapshot != null)
+        'biaya_jenis_snapshot': biayaJenisSnapshot,
+      if (biayaNilaiSnapshot != null)
+        'biaya_nilai_snapshot': biayaNilaiSnapshot,
+      if (beratMinimalGSnapshot != null)
+        'berat_minimal_g_snapshot': beratMinimalGSnapshot,
+      if (pembulatanGSnapshot != null)
+        'pembulatan_g_snapshot': pembulatanGSnapshot,
+      if (urutan != null) 'urutan': urutan,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8305,6 +9111,12 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
     Value<int?>? bobotSetaraGSnapshot,
     Value<bool>? izinkanDesimalSnapshot,
     Value<int>? subtotalRp,
+    Value<int>? biayaKelasRp,
+    Value<String>? biayaJenisSnapshot,
+    Value<int>? biayaNilaiSnapshot,
+    Value<int>? beratMinimalGSnapshot,
+    Value<int>? pembulatanGSnapshot,
+    Value<int>? urutan,
     Value<int>? rowid,
   }) {
     return ItemPesananCompanion(
@@ -8325,6 +9137,13 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
       izinkanDesimalSnapshot:
           izinkanDesimalSnapshot ?? this.izinkanDesimalSnapshot,
       subtotalRp: subtotalRp ?? this.subtotalRp,
+      biayaKelasRp: biayaKelasRp ?? this.biayaKelasRp,
+      biayaJenisSnapshot: biayaJenisSnapshot ?? this.biayaJenisSnapshot,
+      biayaNilaiSnapshot: biayaNilaiSnapshot ?? this.biayaNilaiSnapshot,
+      beratMinimalGSnapshot:
+          beratMinimalGSnapshot ?? this.beratMinimalGSnapshot,
+      pembulatanGSnapshot: pembulatanGSnapshot ?? this.pembulatanGSnapshot,
+      urutan: urutan ?? this.urutan,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8384,6 +9203,26 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
     if (subtotalRp.present) {
       map['subtotal_rp'] = Variable<int>(subtotalRp.value);
     }
+    if (biayaKelasRp.present) {
+      map['biaya_kelas_rp'] = Variable<int>(biayaKelasRp.value);
+    }
+    if (biayaJenisSnapshot.present) {
+      map['biaya_jenis_snapshot'] = Variable<String>(biayaJenisSnapshot.value);
+    }
+    if (biayaNilaiSnapshot.present) {
+      map['biaya_nilai_snapshot'] = Variable<int>(biayaNilaiSnapshot.value);
+    }
+    if (beratMinimalGSnapshot.present) {
+      map['berat_minimal_g_snapshot'] = Variable<int>(
+        beratMinimalGSnapshot.value,
+      );
+    }
+    if (pembulatanGSnapshot.present) {
+      map['pembulatan_g_snapshot'] = Variable<int>(pembulatanGSnapshot.value);
+    }
+    if (urutan.present) {
+      map['urutan'] = Variable<int>(urutan.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8409,6 +9248,12 @@ class ItemPesananCompanion extends UpdateCompanion<ItemPesananRow> {
           ..write('bobotSetaraGSnapshot: $bobotSetaraGSnapshot, ')
           ..write('izinkanDesimalSnapshot: $izinkanDesimalSnapshot, ')
           ..write('subtotalRp: $subtotalRp, ')
+          ..write('biayaKelasRp: $biayaKelasRp, ')
+          ..write('biayaJenisSnapshot: $biayaJenisSnapshot, ')
+          ..write('biayaNilaiSnapshot: $biayaNilaiSnapshot, ')
+          ..write('beratMinimalGSnapshot: $beratMinimalGSnapshot, ')
+          ..write('pembulatanGSnapshot: $pembulatanGSnapshot, ')
+          ..write('urutan: $urutan, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13816,6 +14661,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LayananPascaCuciTable layananPascaCuci = $LayananPascaCuciTable(
     this,
   );
+  late final $LayananBiayaKelasTable layananBiayaKelas =
+      $LayananBiayaKelasTable(this);
   late final $MesinTable mesin = $MesinTable(this);
   late final $KategoriPengeluaranTable kategoriPengeluaran =
       $KategoriPengeluaranTable(this);
@@ -13888,6 +14735,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     satuanHitung,
     layanan,
     layananPascaCuci,
+    layananBiayaKelas,
     mesin,
     kategoriPengeluaran,
     pelanggan,
@@ -14944,6 +15792,30 @@ final class $$KelasKecepatanTableReferences
     );
   }
 
+  static MultiTypedResultKey<
+    $LayananBiayaKelasTable,
+    List<LayananBiayaKelasRow>
+  >
+  _layananBiayaKelasRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.layananBiayaKelas,
+        aliasName: 'kelas_kecepatan__id__layanan_biaya_kelas__kelas_id',
+      );
+
+  $$LayananBiayaKelasTableProcessedTableManager get layananBiayaKelasRefs {
+    final manager = $$LayananBiayaKelasTableTableManager(
+      $_db,
+      $_db.layananBiayaKelas,
+    ).filter((f) => f.kelasId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _layananBiayaKelasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PesananTable, List<PesananRow>> _pesananRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -15044,6 +15916,31 @@ class $$KelasKecepatanTableFilterComposer
           }) => $$LayananPascaCuciTableFilterComposer(
             $db: $db,
             $table: $db.layananPascaCuci,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> layananBiayaKelasRefs(
+    Expression<bool> Function($$LayananBiayaKelasTableFilterComposer f) f,
+  ) {
+    final $$LayananBiayaKelasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.layananBiayaKelas,
+      getReferencedColumn: (t) => t.kelasId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LayananBiayaKelasTableFilterComposer(
+            $db: $db,
+            $table: $db.layananBiayaKelas,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -15223,6 +16120,32 @@ class $$KelasKecepatanTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> layananBiayaKelasRefs<T extends Object>(
+    Expression<T> Function($$LayananBiayaKelasTableAnnotationComposer a) f,
+  ) {
+    final $$LayananBiayaKelasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.layananBiayaKelas,
+          getReferencedColumn: (t) => t.kelasId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LayananBiayaKelasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.layananBiayaKelas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> pesananRefs<T extends Object>(
     Expression<T> Function($$PesananTableAnnotationComposer a) f,
   ) {
@@ -15262,7 +16185,11 @@ class $$KelasKecepatanTableTableManager
           $$KelasKecepatanTableUpdateCompanionBuilder,
           (KelasKecepatanRow, $$KelasKecepatanTableReferences),
           KelasKecepatanRow,
-          PrefetchHooks Function({bool layananPascaCuciRefs, bool pesananRefs})
+          PrefetchHooks Function({
+            bool layananPascaCuciRefs,
+            bool layananBiayaKelasRefs,
+            bool pesananRefs,
+          })
         > {
   $$KelasKecepatanTableTableManager(
     _$AppDatabase db,
@@ -15342,11 +16269,16 @@ class $$KelasKecepatanTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({layananPascaCuciRefs = false, pesananRefs = false}) {
+              ({
+                layananPascaCuciRefs = false,
+                layananBiayaKelasRefs = false,
+                pesananRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (layananPascaCuciRefs) db.layananPascaCuci,
+                    if (layananBiayaKelasRefs) db.layananBiayaKelas,
                     if (pesananRefs) db.pesanan,
                   ],
                   addJoins: null,
@@ -15368,6 +16300,26 @@ class $$KelasKecepatanTableTableManager
                                 table,
                                 p0,
                               ).layananPascaCuciRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'kelas_id',
+                          typedResults: items,
+                        ),
+                      if (layananBiayaKelasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          KelasKecepatanRow,
+                          $KelasKecepatanTable,
+                          LayananBiayaKelasRow,
+                          $LayananBiayaKelasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$KelasKecepatanTableReferences
+                              ._layananBiayaKelasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$KelasKecepatanTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).layananBiayaKelasRefs,
                           currentColumn: 'id',
                           referencedColumn: 'kelas_id',
                           typedResults: items,
@@ -15412,7 +16364,11 @@ typedef $$KelasKecepatanTableProcessedTableManager =
       $$KelasKecepatanTableUpdateCompanionBuilder,
       (KelasKecepatanRow, $$KelasKecepatanTableReferences),
       KelasKecepatanRow,
-      PrefetchHooks Function({bool layananPascaCuciRefs, bool pesananRefs})
+      PrefetchHooks Function({
+        bool layananPascaCuciRefs,
+        bool layananBiayaKelasRefs,
+        bool pesananRefs,
+      })
     >;
 typedef $$SatuanHitungTableCreateCompanionBuilder =
     SatuanHitungCompanion Function({
@@ -15798,6 +16754,30 @@ final class $$LayananTableReferences
     );
   }
 
+  static MultiTypedResultKey<
+    $LayananBiayaKelasTable,
+    List<LayananBiayaKelasRow>
+  >
+  _layananBiayaKelasRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.layananBiayaKelas,
+        aliasName: 'layanan__id__layanan_biaya_kelas__layanan_id',
+      );
+
+  $$LayananBiayaKelasTableProcessedTableManager get layananBiayaKelasRefs {
+    final manager = $$LayananBiayaKelasTableTableManager(
+      $_db,
+      $_db.layananBiayaKelas,
+    ).filter((f) => f.layananId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _layananBiayaKelasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ItemPesananTable, List<ItemPesananRow>>
   _itemPesananRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.itemPesanan,
@@ -15930,6 +16910,31 @@ class $$LayananTableFilterComposer
           }) => $$LayananPascaCuciTableFilterComposer(
             $db: $db,
             $table: $db.layananPascaCuci,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> layananBiayaKelasRefs(
+    Expression<bool> Function($$LayananBiayaKelasTableFilterComposer f) f,
+  ) {
+    final $$LayananBiayaKelasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.layananBiayaKelas,
+      getReferencedColumn: (t) => t.layananId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LayananBiayaKelasTableFilterComposer(
+            $db: $db,
+            $table: $db.layananBiayaKelas,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16173,6 +17178,32 @@ class $$LayananTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> layananBiayaKelasRefs<T extends Object>(
+    Expression<T> Function($$LayananBiayaKelasTableAnnotationComposer a) f,
+  ) {
+    final $$LayananBiayaKelasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.layananBiayaKelas,
+          getReferencedColumn: (t) => t.layananId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$LayananBiayaKelasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.layananBiayaKelas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> itemPesananRefs<T extends Object>(
     Expression<T> Function($$ItemPesananTableAnnotationComposer a) f,
   ) {
@@ -16215,6 +17246,7 @@ class $$LayananTableTableManager
           PrefetchHooks Function({
             bool satuanHitungId,
             bool layananPascaCuciRefs,
+            bool layananBiayaKelasRefs,
             bool itemPesananRefs,
           })
         > {
@@ -16309,12 +17341,14 @@ class $$LayananTableTableManager
               ({
                 satuanHitungId = false,
                 layananPascaCuciRefs = false,
+                layananBiayaKelasRefs = false,
                 itemPesananRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (layananPascaCuciRefs) db.layananPascaCuci,
+                    if (layananBiayaKelasRefs) db.layananBiayaKelas,
                     if (itemPesananRefs) db.itemPesanan,
                   ],
                   addJoins:
@@ -16369,6 +17403,26 @@ class $$LayananTableTableManager
                           referencedColumn: 'layanan_id',
                           typedResults: items,
                         ),
+                      if (layananBiayaKelasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LayananRow,
+                          $LayananTable,
+                          LayananBiayaKelasRow,
+                          $LayananBiayaKelasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LayananTableReferences
+                              ._layananBiayaKelasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LayananTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).layananBiayaKelasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'layanan_id',
+                          typedResults: items,
+                        ),
                       if (itemPesananRefs)
                         await $_getPrefetchedDataByColumns<
                           LayananRow,
@@ -16412,6 +17466,7 @@ typedef $$LayananTableProcessedTableManager =
       PrefetchHooks Function({
         bool satuanHitungId,
         bool layananPascaCuciRefs,
+        bool layananBiayaKelasRefs,
         bool itemPesananRefs,
       })
     >;
@@ -16832,6 +17887,445 @@ typedef $$LayananPascaCuciTableProcessedTableManager =
       $$LayananPascaCuciTableUpdateCompanionBuilder,
       (LayananPascaCuciRow, $$LayananPascaCuciTableReferences),
       LayananPascaCuciRow,
+      PrefetchHooks Function({bool layananId, bool kelasId})
+    >;
+typedef $$LayananBiayaKelasTableCreateCompanionBuilder =
+    LayananBiayaKelasCompanion Function({
+      Value<int> dibuatPada,
+      Value<int> diubahPada,
+      required String layananId,
+      required String kelasId,
+      required String jenis,
+      required int nilai,
+      Value<int> rowid,
+    });
+typedef $$LayananBiayaKelasTableUpdateCompanionBuilder =
+    LayananBiayaKelasCompanion Function({
+      Value<int> dibuatPada,
+      Value<int> diubahPada,
+      Value<String> layananId,
+      Value<String> kelasId,
+      Value<String> jenis,
+      Value<int> nilai,
+      Value<int> rowid,
+    });
+
+final class $$LayananBiayaKelasTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LayananBiayaKelasTable,
+          LayananBiayaKelasRow
+        > {
+  $$LayananBiayaKelasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LayananTable _layananIdTable(_$AppDatabase db) =>
+      db.layanan.createAlias('layanan_biaya_kelas__layanan_id__layanan__id');
+
+  $$LayananTableProcessedTableManager get layananId {
+    final $_column = $_itemColumn<String>('layanan_id')!;
+
+    final manager = $$LayananTableTableManager(
+      $_db,
+      $_db.layanan,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_layananIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $KelasKecepatanTable _kelasIdTable(_$AppDatabase db) => db
+      .kelasKecepatan
+      .createAlias('layanan_biaya_kelas__kelas_id__kelas_kecepatan__id');
+
+  $$KelasKecepatanTableProcessedTableManager get kelasId {
+    final $_column = $_itemColumn<String>('kelas_id')!;
+
+    final manager = $$KelasKecepatanTableTableManager(
+      $_db,
+      $_db.kelasKecepatan,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_kelasIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LayananBiayaKelasTableFilterComposer
+    extends Composer<_$AppDatabase, $LayananBiayaKelasTable> {
+  $$LayananBiayaKelasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get dibuatPada => $composableBuilder(
+    column: $table.dibuatPada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diubahPada => $composableBuilder(
+    column: $table.diubahPada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jenis => $composableBuilder(
+    column: $table.jenis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nilai => $composableBuilder(
+    column: $table.nilai,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LayananTableFilterComposer get layananId {
+    final $$LayananTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.layananId,
+      referencedTable: $db.layanan,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LayananTableFilterComposer(
+            $db: $db,
+            $table: $db.layanan,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$KelasKecepatanTableFilterComposer get kelasId {
+    final $$KelasKecepatanTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kelasId,
+      referencedTable: $db.kelasKecepatan,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KelasKecepatanTableFilterComposer(
+            $db: $db,
+            $table: $db.kelasKecepatan,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LayananBiayaKelasTableOrderingComposer
+    extends Composer<_$AppDatabase, $LayananBiayaKelasTable> {
+  $$LayananBiayaKelasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get dibuatPada => $composableBuilder(
+    column: $table.dibuatPada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diubahPada => $composableBuilder(
+    column: $table.diubahPada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jenis => $composableBuilder(
+    column: $table.jenis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nilai => $composableBuilder(
+    column: $table.nilai,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LayananTableOrderingComposer get layananId {
+    final $$LayananTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.layananId,
+      referencedTable: $db.layanan,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LayananTableOrderingComposer(
+            $db: $db,
+            $table: $db.layanan,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$KelasKecepatanTableOrderingComposer get kelasId {
+    final $$KelasKecepatanTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kelasId,
+      referencedTable: $db.kelasKecepatan,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KelasKecepatanTableOrderingComposer(
+            $db: $db,
+            $table: $db.kelasKecepatan,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LayananBiayaKelasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LayananBiayaKelasTable> {
+  $$LayananBiayaKelasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get dibuatPada => $composableBuilder(
+    column: $table.dibuatPada,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get diubahPada => $composableBuilder(
+    column: $table.diubahPada,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get jenis =>
+      $composableBuilder(column: $table.jenis, builder: (column) => column);
+
+  GeneratedColumn<int> get nilai =>
+      $composableBuilder(column: $table.nilai, builder: (column) => column);
+
+  $$LayananTableAnnotationComposer get layananId {
+    final $$LayananTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.layananId,
+      referencedTable: $db.layanan,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LayananTableAnnotationComposer(
+            $db: $db,
+            $table: $db.layanan,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$KelasKecepatanTableAnnotationComposer get kelasId {
+    final $$KelasKecepatanTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kelasId,
+      referencedTable: $db.kelasKecepatan,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KelasKecepatanTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kelasKecepatan,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LayananBiayaKelasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LayananBiayaKelasTable,
+          LayananBiayaKelasRow,
+          $$LayananBiayaKelasTableFilterComposer,
+          $$LayananBiayaKelasTableOrderingComposer,
+          $$LayananBiayaKelasTableAnnotationComposer,
+          $$LayananBiayaKelasTableCreateCompanionBuilder,
+          $$LayananBiayaKelasTableUpdateCompanionBuilder,
+          (LayananBiayaKelasRow, $$LayananBiayaKelasTableReferences),
+          LayananBiayaKelasRow,
+          PrefetchHooks Function({bool layananId, bool kelasId})
+        > {
+  $$LayananBiayaKelasTableTableManager(
+    _$AppDatabase db,
+    $LayananBiayaKelasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LayananBiayaKelasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LayananBiayaKelasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LayananBiayaKelasTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> dibuatPada = const Value.absent(),
+                Value<int> diubahPada = const Value.absent(),
+                Value<String> layananId = const Value.absent(),
+                Value<String> kelasId = const Value.absent(),
+                Value<String> jenis = const Value.absent(),
+                Value<int> nilai = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LayananBiayaKelasCompanion(
+                dibuatPada: dibuatPada,
+                diubahPada: diubahPada,
+                layananId: layananId,
+                kelasId: kelasId,
+                jenis: jenis,
+                nilai: nilai,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> dibuatPada = const Value.absent(),
+                Value<int> diubahPada = const Value.absent(),
+                required String layananId,
+                required String kelasId,
+                required String jenis,
+                required int nilai,
+                Value<int> rowid = const Value.absent(),
+              }) => LayananBiayaKelasCompanion.insert(
+                dibuatPada: dibuatPada,
+                diubahPada: diubahPada,
+                layananId: layananId,
+                kelasId: kelasId,
+                jenis: jenis,
+                nilai: nilai,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LayananBiayaKelasTable, LayananBiayaKelasRow>(
+                    table,
+                  ),
+                  $$LayananBiayaKelasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({layananId = false, kelasId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (layananId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.layananId,
+                        referencedTable: $$LayananBiayaKelasTableReferences
+                            ._layananIdTable(db),
+                        referencedColumn: $$LayananBiayaKelasTableReferences
+                            ._layananIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (kelasId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.kelasId,
+                        referencedTable: $$LayananBiayaKelasTableReferences
+                            ._kelasIdTable(db),
+                        referencedColumn: $$LayananBiayaKelasTableReferences
+                            ._kelasIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LayananBiayaKelasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LayananBiayaKelasTable,
+      LayananBiayaKelasRow,
+      $$LayananBiayaKelasTableFilterComposer,
+      $$LayananBiayaKelasTableOrderingComposer,
+      $$LayananBiayaKelasTableAnnotationComposer,
+      $$LayananBiayaKelasTableCreateCompanionBuilder,
+      $$LayananBiayaKelasTableUpdateCompanionBuilder,
+      (LayananBiayaKelasRow, $$LayananBiayaKelasTableReferences),
+      LayananBiayaKelasRow,
       PrefetchHooks Function({bool layananId, bool kelasId})
     >;
 typedef $$MesinTableCreateCompanionBuilder = MesinCompanion Function({
@@ -17991,6 +19485,8 @@ typedef $$PesananTableCreateCompanionBuilder = PesananCompanion Function({
   required int subtotalRp,
   Value<int> biayaKelasRp,
   Value<int> diskonRp,
+  Value<String?> diskonJenis,
+  Value<int?> diskonNilai,
   required int totalRp,
   required int estimasiNotaPada,
   Value<bool> estimasiManual,
@@ -18027,6 +19523,8 @@ typedef $$PesananTableUpdateCompanionBuilder = PesananCompanion Function({
   Value<int> subtotalRp,
   Value<int> biayaKelasRp,
   Value<int> diskonRp,
+  Value<String?> diskonJenis,
+  Value<int?> diskonNilai,
   Value<int> totalRp,
   Value<int> estimasiNotaPada,
   Value<bool> estimasiManual,
@@ -18308,6 +19806,16 @@ class $$PesananTableFilterComposer
 
   ColumnFilters<int> get diskonRp => $composableBuilder(
     column: $table.diskonRp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get diskonJenis => $composableBuilder(
+    column: $table.diskonJenis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diskonNilai => $composableBuilder(
+    column: $table.diskonNilai,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18690,6 +20198,16 @@ class $$PesananTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get diskonJenis => $composableBuilder(
+    column: $table.diskonJenis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diskonNilai => $composableBuilder(
+    column: $table.diskonNilai,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get totalRp => $composableBuilder(
     column: $table.totalRp,
     builder: (column) => ColumnOrderings(column),
@@ -18908,6 +20426,16 @@ class $$PesananTableAnnotationComposer
 
   GeneratedColumn<int> get diskonRp =>
       $composableBuilder(column: $table.diskonRp, builder: (column) => column);
+
+  GeneratedColumn<String> get diskonJenis => $composableBuilder(
+    column: $table.diskonJenis,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get diskonNilai => $composableBuilder(
+    column: $table.diskonNilai,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get totalRp =>
       $composableBuilder(column: $table.totalRp, builder: (column) => column);
@@ -19241,6 +20769,8 @@ class $$PesananTableTableManager
                 Value<int> subtotalRp = const Value.absent(),
                 Value<int> biayaKelasRp = const Value.absent(),
                 Value<int> diskonRp = const Value.absent(),
+                Value<String?> diskonJenis = const Value.absent(),
+                Value<int?> diskonNilai = const Value.absent(),
                 Value<int> totalRp = const Value.absent(),
                 Value<int> estimasiNotaPada = const Value.absent(),
                 Value<bool> estimasiManual = const Value.absent(),
@@ -19276,6 +20806,8 @@ class $$PesananTableTableManager
                 subtotalRp: subtotalRp,
                 biayaKelasRp: biayaKelasRp,
                 diskonRp: diskonRp,
+                diskonJenis: diskonJenis,
+                diskonNilai: diskonNilai,
                 totalRp: totalRp,
                 estimasiNotaPada: estimasiNotaPada,
                 estimasiManual: estimasiManual,
@@ -19313,6 +20845,8 @@ class $$PesananTableTableManager
                 required int subtotalRp,
                 Value<int> biayaKelasRp = const Value.absent(),
                 Value<int> diskonRp = const Value.absent(),
+                Value<String?> diskonJenis = const Value.absent(),
+                Value<int?> diskonNilai = const Value.absent(),
                 required int totalRp,
                 required int estimasiNotaPada,
                 Value<bool> estimasiManual = const Value.absent(),
@@ -19348,6 +20882,8 @@ class $$PesananTableTableManager
                 subtotalRp: subtotalRp,
                 biayaKelasRp: biayaKelasRp,
                 diskonRp: diskonRp,
+                diskonJenis: diskonJenis,
+                diskonNilai: diskonNilai,
                 totalRp: totalRp,
                 estimasiNotaPada: estimasiNotaPada,
                 estimasiManual: estimasiManual,
@@ -19616,6 +21152,12 @@ typedef $$ItemPesananTableCreateCompanionBuilder =
       Value<int?> bobotSetaraGSnapshot,
       Value<bool> izinkanDesimalSnapshot,
       required int subtotalRp,
+      Value<int> biayaKelasRp,
+      Value<String> biayaJenisSnapshot,
+      Value<int> biayaNilaiSnapshot,
+      Value<int> beratMinimalGSnapshot,
+      Value<int> pembulatanGSnapshot,
+      Value<int> urutan,
       Value<int> rowid,
     });
 typedef $$ItemPesananTableUpdateCompanionBuilder =
@@ -19636,6 +21178,12 @@ typedef $$ItemPesananTableUpdateCompanionBuilder =
       Value<int?> bobotSetaraGSnapshot,
       Value<bool> izinkanDesimalSnapshot,
       Value<int> subtotalRp,
+      Value<int> biayaKelasRp,
+      Value<String> biayaJenisSnapshot,
+      Value<int> biayaNilaiSnapshot,
+      Value<int> beratMinimalGSnapshot,
+      Value<int> pembulatanGSnapshot,
+      Value<int> urutan,
       Value<int> rowid,
     });
 
@@ -19754,6 +21302,36 @@ class $$ItemPesananTableFilterComposer
 
   ColumnFilters<int> get subtotalRp => $composableBuilder(
     column: $table.subtotalRp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get biayaKelasRp => $composableBuilder(
+    column: $table.biayaKelasRp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get biayaJenisSnapshot => $composableBuilder(
+    column: $table.biayaJenisSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get biayaNilaiSnapshot => $composableBuilder(
+    column: $table.biayaNilaiSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get beratMinimalGSnapshot => $composableBuilder(
+    column: $table.beratMinimalGSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pembulatanGSnapshot => $composableBuilder(
+    column: $table.pembulatanGSnapshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get urutan => $composableBuilder(
+    column: $table.urutan,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19883,6 +21461,36 @@ class $$ItemPesananTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get biayaKelasRp => $composableBuilder(
+    column: $table.biayaKelasRp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get biayaJenisSnapshot => $composableBuilder(
+    column: $table.biayaJenisSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get biayaNilaiSnapshot => $composableBuilder(
+    column: $table.biayaNilaiSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get beratMinimalGSnapshot => $composableBuilder(
+    column: $table.beratMinimalGSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pembulatanGSnapshot => $composableBuilder(
+    column: $table.pembulatanGSnapshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get urutan => $composableBuilder(
+    column: $table.urutan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PesananTableOrderingComposer get pesananId {
     final $$PesananTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -20005,6 +21613,34 @@ class $$ItemPesananTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get biayaKelasRp => $composableBuilder(
+    column: $table.biayaKelasRp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get biayaJenisSnapshot => $composableBuilder(
+    column: $table.biayaJenisSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get biayaNilaiSnapshot => $composableBuilder(
+    column: $table.biayaNilaiSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get beratMinimalGSnapshot => $composableBuilder(
+    column: $table.beratMinimalGSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get pembulatanGSnapshot => $composableBuilder(
+    column: $table.pembulatanGSnapshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get urutan =>
+      $composableBuilder(column: $table.urutan, builder: (column) => column);
+
   $$PesananTableAnnotationComposer get pesananId {
     final $$PesananTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -20096,6 +21732,12 @@ class $$ItemPesananTableTableManager
                 Value<int?> bobotSetaraGSnapshot = const Value.absent(),
                 Value<bool> izinkanDesimalSnapshot = const Value.absent(),
                 Value<int> subtotalRp = const Value.absent(),
+                Value<int> biayaKelasRp = const Value.absent(),
+                Value<String> biayaJenisSnapshot = const Value.absent(),
+                Value<int> biayaNilaiSnapshot = const Value.absent(),
+                Value<int> beratMinimalGSnapshot = const Value.absent(),
+                Value<int> pembulatanGSnapshot = const Value.absent(),
+                Value<int> urutan = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItemPesananCompanion(
                 id: id,
@@ -20114,6 +21756,12 @@ class $$ItemPesananTableTableManager
                 bobotSetaraGSnapshot: bobotSetaraGSnapshot,
                 izinkanDesimalSnapshot: izinkanDesimalSnapshot,
                 subtotalRp: subtotalRp,
+                biayaKelasRp: biayaKelasRp,
+                biayaJenisSnapshot: biayaJenisSnapshot,
+                biayaNilaiSnapshot: biayaNilaiSnapshot,
+                beratMinimalGSnapshot: beratMinimalGSnapshot,
+                pembulatanGSnapshot: pembulatanGSnapshot,
+                urutan: urutan,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -20134,6 +21782,12 @@ class $$ItemPesananTableTableManager
                 Value<int?> bobotSetaraGSnapshot = const Value.absent(),
                 Value<bool> izinkanDesimalSnapshot = const Value.absent(),
                 required int subtotalRp,
+                Value<int> biayaKelasRp = const Value.absent(),
+                Value<String> biayaJenisSnapshot = const Value.absent(),
+                Value<int> biayaNilaiSnapshot = const Value.absent(),
+                Value<int> beratMinimalGSnapshot = const Value.absent(),
+                Value<int> pembulatanGSnapshot = const Value.absent(),
+                Value<int> urutan = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItemPesananCompanion.insert(
                 id: id,
@@ -20152,6 +21806,12 @@ class $$ItemPesananTableTableManager
                 bobotSetaraGSnapshot: bobotSetaraGSnapshot,
                 izinkanDesimalSnapshot: izinkanDesimalSnapshot,
                 subtotalRp: subtotalRp,
+                biayaKelasRp: biayaKelasRp,
+                biayaJenisSnapshot: biayaJenisSnapshot,
+                biayaNilaiSnapshot: biayaNilaiSnapshot,
+                beratMinimalGSnapshot: beratMinimalGSnapshot,
+                pembulatanGSnapshot: pembulatanGSnapshot,
+                urutan: urutan,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -23772,6 +25432,8 @@ class $AppDatabaseManager {
       $$LayananTableTableManager(_db, _db.layanan);
   $$LayananPascaCuciTableTableManager get layananPascaCuci =>
       $$LayananPascaCuciTableTableManager(_db, _db.layananPascaCuci);
+  $$LayananBiayaKelasTableTableManager get layananBiayaKelas =>
+      $$LayananBiayaKelasTableTableManager(_db, _db.layananBiayaKelas);
   $$MesinTableTableManager get mesin =>
       $$MesinTableTableManager(_db, _db.mesin);
   $$KategoriPengeluaranTableTableManager get kategoriPengeluaran =>

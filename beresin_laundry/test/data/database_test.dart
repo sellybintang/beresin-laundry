@@ -12,13 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 AppDatabase dbMemori() => AppDatabase(NativeDatabase.memory());
 
 void main() {
-  group('skema v1 & data bawaan (ARSITEKTUR B, WBS 3.2/3.7)', () {
+  group('skema v2 & data bawaan (ARSITEKTUR B, WBS 3.2/3.7)', () {
     late AppDatabase db;
     setUp(() => db = dbMemori());
     tearDown(() => db.close());
 
-    test('22 tabel dibuat', () {
-      expect(db.allTables.length, 22);
+    test('23 tabel dibuat (v2: + layanan_biaya_kelas)', () {
+      expect(db.allTables.length, 23);
     });
 
     test('pengaturan: 1 baris dengan nilai bawaan', () async {
@@ -35,7 +35,7 @@ void main() {
       expect(p.pinHash, isNull);
     });
 
-    test('jam operasional 08.00–20.00 setiap hari', () async {
+    test('jam operasional 08.00â€“20.00 setiap hari', () async {
       final jam = await db.select(db.jamOperasional).get();
       expect(jam, hasLength(7));
       expect(
@@ -145,7 +145,7 @@ void main() {
       expect(String.fromCharCodes(bytes.take(15)), isNot('SQLite format 3'));
       expect(String.fromCharCodes(bytes).contains('Bu Rina Rahasia'), isFalse);
 
-      // Kunci benar → data terbaca.
+      // Kunci benar â†’ data terbaca.
       final db2 = AppDatabase(
         NativeDatabase(
           file,
@@ -158,7 +158,7 @@ void main() {
       );
       await db2.close();
 
-      // Kunci lain → gagal dibuka.
+      // Kunci lain â†’ gagal dibuka.
       final db3 = AppDatabase(
         NativeDatabase(
           file,

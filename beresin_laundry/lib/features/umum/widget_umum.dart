@@ -3,6 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repository/pengaturan_repository.dart';
 
+/// Tombol isi-sendiri untuk dialog & baris tombol. Tema bawaan membuat
+/// FilledButton selebar layar, yang tidak bisa dipakai di dalam baris.
+final gayaTombolRingkas = FilledButton.styleFrom(
+  minimumSize: const Size(96, 48),
+);
+
 /// Pesan singkat di bawah layar (USERFLOW prinsip navigasi).
 void tampilkanPesan(BuildContext context, String pesan, {bool galat = false}) {
   final messenger = ScaffoldMessenger.of(context);

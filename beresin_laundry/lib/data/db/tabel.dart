@@ -105,7 +105,9 @@ class KelasKecepatan extends Table with IdUuid, Jejak {
   /// 1 = tertinggi.
   IntColumn get prioritas => integer().unique()();
 
-  /// `nominal` / `persen` / `per_kg`.
+  /// Nilai **bawaan** biaya kelas untuk layanan yang belum punya pengaturan
+  /// sendiri (P-16): `persen` / `nominal` (Rp per kg atau per satuan).
+  /// `per_kg` dari skema v1 dibaca sebagai `nominal`.
   TextColumn get jenisBiaya => text().withDefault(const Constant('nominal'))();
 
   /// Rupiah, atau persen ×100 (50% = 5000).
@@ -151,6 +153,23 @@ class LayananPascaCuci extends Table with Jejak {
   TextColumn get layananId => text().references(Layanan, #id)();
   TextColumn get kelasId => text().references(KelasKecepatan, #id)();
   IntColumn get durasiMenit => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {layananId, kelasId};
+}
+
+/// Skema v2 (P-16): biaya kelas per layanan. Tidak ada baris = memakai
+/// nilai bawaan kelas.
+@DataClassName('LayananBiayaKelasRow')
+class LayananBiayaKelas extends Table with Jejak {
+  TextColumn get layananId => text().references(Layanan, #id)();
+  TextColumn get kelasId => text().references(KelasKecepatan, #id)();
+
+  /// `persen` / `nominal`.
+  TextColumn get jenis => text()();
+
+  /// Persen ×100, atau Rupiah per satuan hitung.
+  IntColumn get nilai => integer()();
 
   @override
   Set<Column<Object>> get primaryKey => {layananId, kelasId};
@@ -219,6 +238,10 @@ class Pesanan extends Table with IdUuid, Jejak {
   IntColumn get subtotalRp => integer()();
   IntColumn get biayaKelasRp => integer().withDefault(const Constant(0))();
   IntColumn get diskonRp => integer().withDefault(const Constant(0))();
+
+  /// Skema v2: isian diskon owner (`nominal` / `persen`) agar bisa diubah.
+  TextColumn get diskonJenis => text().nullable()();
+  IntColumn get diskonNilai => integer().nullable()();
   IntColumn get totalRp => integer()();
   IntColumn get estimasiNotaPada => integer()();
   BoolColumn get estimasiManual =>
@@ -251,7 +274,21 @@ class ItemPesanan extends Table with IdUuid, Jejak {
   IntColumn get bobotSetaraGSnapshot => integer().nullable()();
   BoolColumn get izinkanDesimalSnapshot =>
       boolean().withDefault(const Constant(false))();
+
+  /// Harga normal (jumlah tertagih × harga), tanpa biaya kelas.
   IntColumn get subtotalRp => integer()();
+
+  // Skema v2 (P-16): biaya kelas per baris, disalin saat order dibuat.
+  IntColumn get biayaKelasRp => integer().withDefault(const Constant(0))();
+  TextColumn get biayaJenisSnapshot =>
+      text().withDefault(const Constant('nominal'))();
+  IntColumn get biayaNilaiSnapshot =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get beratMinimalGSnapshot =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get pembulatanGSnapshot =>
+      integer().withDefault(const Constant(100))();
+  IntColumn get urutan => integer().withDefault(const Constant(0))();
 }
 
 @DataClassName('SiklusRow')

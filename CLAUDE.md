@@ -28,7 +28,7 @@ Panduan untuk sesi Claude yang bekerja di folder ini. Baca seluruhnya sebelum mu
 | `WBS-Project-Plan-BeresIn-Laundry.md` | WBS, jadwal & sprint, milestone, RACI, risiko proyek |
 | `PRD-BeresIn-Laundry.md` | 12 epic, 63 user story + kriteria penerimaan, daftar layar, keputusan P-xx |
 | `SPEC-Antrian-BeresIn-Laundry.md` | Algoritma antrian & estimasi + **kasus uji TC-01..TC-25 (wajib lulus)** |
-| `ARSITEKTUR-BeresIn-Laundry.md` | Stack, lapisan, struktur folder, keamanan, ADR, **model data 22 tabel** |
+| `ARSITEKTUR-BeresIn-Laundry.md` | Stack, lapisan, struktur folder, keamanan, ADR, **model data 23 tabel (skema v2)** |
 | `USERFLOW-BeresIn-Laundry.md` | 15 alur layar (F01–F15) |
 | `WIREFRAME-BeresIn-Laundry.html` | Wireframe low-fi 20 layar + contoh nota (buka di browser) |
 | `LISENSI-BeresIn-Laundry.md` | Format kode, verifikasi offline, BeresIn Penerbit, **LT-01..LT-17** |
@@ -45,11 +45,12 @@ Panduan untuk sesi Claude yang bekerja di folder ini. Baca seluruhnya sebelum mu
 - Struktur repo: aplikasi utama di `beresin_laundry/` (ID `id.beresin.laundry`, permanen — P-12); nanti `apps/penerbit/` (BeresIn Penerbit) dan `packages/lisensi/` (kode lisensi bersama).
 - Database dienkripsi SQLite3MultipleCiphers (ADR-09); backup otomatis Android dimatikan (ADR-10). Mode build `dev`/`prod`; `prod` rilis tanpa izin INTERNET.
 
-## Status (per 7 Des 2026)
+## Status (per 8 Des 2026)
 
 - **Fase 0 (desain) selesai; Milestone M1 tercapai 7 Des 2026.**
 - **Sprint 1 selesai dikerjakan 7 Des 2026** (lebih awal dari jadwal 21–24 Des), menunggu demo & penerimaan owner. Feedback uji owner 8 Des 2026 (spreadsheet Sprint1-BeresIn-Laundry): no. HP usaha 10–13 digit → sudah diperbaiki (P-14); P-15 disetujui: no. HP pelanggan (Sprint 2) pakai aturan yang sama — gunakan ulang `AturanPengaturan.validasiNoHp`. Isi: proyek Flutter `beresin_laundry/`, database Drift terenkripsi 22 tabel + data bawaan, kalender operasional + tes TC terkait, PIN, wizard 4 langkah, layar Pengaturan. Belum: unggah logo (→ Sprint 5), reset PIN lewat lisensi (→ Sprint 6), izin notifikasi & panduan penghemat baterai di wizard (→ Sprint 4).
-- **Langkah berikutnya: Sprint 2** (PRD US-301..303, 305, 401..403, 501, 502, 504..506): master layanan/kelas/kategori, pelanggan, penerimaan order. **Ditunda owner (7 Des 2026)** sampai ada instruksi lanjut. P-13 sudah diputuskan (PRD v0.6); untuk Sprint 2 masih perlu dikonfirmasi: biaya kelas persen berlaku ke satuan atau hanya kiloan, dan diskon dihitung sebelum/sesudah biaya kelas.
+- **Sprint 2 selesai dikerjakan 8 Des 2026** (jadwal asli 28 Des–1 Jan), menunggu demo & penerimaan owner. Isi: master layanan/kelas (urut seret)/satuan/kategori pengeluaran, pelanggan (cari, detail, no. HP kembar), order baru 4 langkah + walk-in, kondisi, diskon, ubah order (alasan wajib) & batal, tab Order + detail. Skema DB **v2** (migrasi v1→v2 teruji). Keputusan: **P-16** biaya kelas per layanan per kelas (persen / nominal Rp per satuan hitung, bawaan dari kelas), **P-17** diskon sesudah biaya kelas (PRD v0.9). Logika harga di `lib/domain/harga/harga_order.dart`. Batasan sementara: estimasi = janji minimum kelas (antrian mesin penuh → Sprint 3); pembayaran, refund saat batal, cetak nota → Sprint 5; daftar order per status → Sprint 4–5.
+- **Langkah berikutnya: Sprint 3** (antrian mesin cuci, SPEC-Antrian TC-01..TC-25) — tunggu instruksi owner.
 - **Keystore rilis dibuat 7 Des 2026** di `D:\beresin-kunci\` (`beresin-laundry-upload.jks` + `key.properties` berisi sandi; salinan `key.properties` di `beresin_laundry/android/`, di-ignore Git). Alias `beresin`, SHA-256 sertifikat `26e43e7f…75432c53`. Owner wajib mencadangkan folder itu di 2 tempat; jangan pernah dibuat ulang (APK lama tak bisa di-update). Tanpa `key.properties`, build rilis jatuh ke kunci debug.
 - Pertanyaan terbuka untuk owner: **OI-09** harga final lisensi & paket, **OI-18** model printer bundling. Owner menyiapkan HP uji (sebelum Sprint 4) & printer 58 mm (sebelum Sprint 5), serta **keystore APK** yang dicadangkan di 2 tempat.
 

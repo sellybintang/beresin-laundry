@@ -3,6 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/db/app_database.dart';
+import '../domain/harga/harga_order.dart';
+import '../features/master/master_pages.dart';
+import '../features/order/order_editor_page.dart';
+import '../features/order/order_pages.dart';
+import '../features/pelanggan/pelanggan_pages.dart';
 import '../features/pengaturan/pengaturan_pages.dart';
 import '../features/pin/buat_pin_page.dart';
 import '../features/pin/masuk_pin_page.dart';
@@ -18,6 +23,7 @@ class Rute {
   static const masukPin = '/pin';
   static const setup = '/setup';
   static const beranda = '/beranda';
+  static const orderBaru = '/order-baru';
 
   static const gerbang = {muat, buatPin, masukPin, setup};
 }
@@ -62,6 +68,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Rute.buatPin, builder: (_, _) => const BuatPinPage()),
       GoRoute(path: Rute.masukPin, builder: (_, _) => const MasukPinPage()),
       GoRoute(path: Rute.setup, builder: (_, _) => const WizardPage()),
+      // Layar penuh di atas tab (bisa dibuka dari mana saja).
+      GoRoute(path: Rute.orderBaru, builder: (_, _) => const OrderEditorPage()),
+      GoRoute(
+        path: '/pesanan/:id',
+        builder: (_, s) => DetailOrderPage(id: s.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'ubah',
+            builder: (_, s) =>
+                OrderEditorPage(pesananId: s.pathParameters['id']),
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => ShellPage(shell: shell),
         branches: [
@@ -89,12 +108,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/order',
-                builder: (_, _) => const SegeraHadirPage(
-                  judul: 'Order',
-                  ikon: Icons.receipt_long_outlined,
-                  keterangan:
-                      'Daftar & pencarian order dibangun di Sprint 2 dan 4.',
-                ),
+                builder: (_, _) => const DaftarOrderPage(),
               ),
             ],
           ),
@@ -117,6 +131,71 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/lainnya',
                 builder: (_, _) => const LainnyaPage(),
                 routes: [
+                  GoRoute(
+                    path: 'pelanggan',
+                    builder: (_, _) => const PelangganListPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, s) =>
+                            PelangganDetailPage(id: s.pathParameters['id']!),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'master',
+                    builder: (_, _) => const MasterPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'layanan',
+                        builder: (_, _) => const LayananListPage(),
+                        routes: [
+                          GoRoute(
+                            path: ':id',
+                            builder: (_, s) {
+                              final id = s.pathParameters['id']!;
+                              return switch (id) {
+                                'baru-kiloan' => const LayananFormPage(
+                                  tipeBaru: TipeLayanan.kiloan,
+                                ),
+                                'baru-satuan' => const LayananFormPage(
+                                  tipeBaru: TipeLayanan.satuan,
+                                ),
+                                _ => LayananFormPage(id: id),
+                              };
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'kelas',
+                        builder: (_, _) => const KelasListPage(),
+                        routes: [
+                          GoRoute(
+                            path: ':id',
+                            builder: (_, s) {
+                              final id = s.pathParameters['id']!;
+                              return KelasFormPage(
+                                id: id == 'baru' ? null : id,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'mesin',
+                        builder: (_, _) => const MesinListPage(),
+                      ),
+                      GoRoute(
+                        path: 'satuan',
+                        builder: (_, _) => const SatuanPage(),
+                      ),
+                      GoRoute(
+                        path: 'kategori',
+                        builder: (_, _) => const KategoriPengeluaranPage(),
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: 'pengaturan',
                     builder: (_, _) => const PengaturanPage(),
