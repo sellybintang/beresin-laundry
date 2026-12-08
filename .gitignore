@@ -11,3 +11,6 @@ key.properties
 *.pem
 *.p12
 kunci-rahasia*
+
+# File kunci sementara Office (muncul saat file dibuka)
+~$*
