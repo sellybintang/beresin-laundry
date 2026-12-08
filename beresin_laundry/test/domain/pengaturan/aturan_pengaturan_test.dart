@@ -17,6 +17,22 @@ void main() {
       expect(AturanPengaturan.validasiNoHp('12345'), isNotNull);
     });
 
+    // Feedback owner Sprint 1: minimal 10, maksimal 13 digit (bentuk 08…).
+    test('no. HP 10–13 digit', () {
+      String? v(String s) => AturanPengaturan.validasiNoHp(s);
+      expect(v('081234567'), 'Nomor HP minimal 10 digit'); // 9
+      expect(v('0812345678'), isNull); // 10
+      expect(v('0812345678901'), isNull); // 13
+      expect(v('08123456789012'), 'Nomor HP maksimal 13 digit'); // 14
+      // +62/62 dihitung setelah diubah ke 08…
+      expect(v('+62812345678'), isNull); // 0812345678 = 10
+      expect(v('+6281234567'), 'Nomor HP minimal 10 digit'); // 9
+      expect(v('62812345678901'), isNull); // 13
+      expect(v('628123456789012'), 'Nomor HP maksimal 13 digit'); // 14
+      expect(v('0812-abc-7890'), 'Nomor HP hanya boleh berisi angka');
+      expect(v('8123456789'), startsWith('Nomor HP diawali 0'));
+    });
+
     test('no. HP dinormalisasi ke 08…', () {
       expect(
         AturanPengaturan.normalisasiNoHp('+62 812-3456-7890'),

@@ -166,7 +166,7 @@ Format: setiap story punya ID, acuan BRD, prioritas (**M**/S/C), sprint target, 
 - KP3: Wizard bisa diselesaikan ≤ 5 menit dengan nilai bawaan.
 
 **US-203 Profil usaha & nota** · BR-SET-01, 02, 05 · M · Sprint 1
-- KP1: Owner mengisi nama, alamat, no. HP, logo (opsional), catatan kaki/S&K nota.
+- KP1: Owner mengisi nama, alamat, no. HP, logo (opsional), catatan kaki/S&K nota. No. HP bila diisi **10–13 digit** dalam bentuk `08…` (boleh diketik dengan awalan 62 / +62) — P-14.
 - KP2 (S): Format nomor nota dapat diatur dengan prefix; bawaan `BRS-YYYYMMDD-NNNN`.
 - KP3: Perubahan langsung berlaku di nota berikutnya.
 
@@ -220,7 +220,7 @@ Format: setiap story punya ID, acuan BRD, prioritas (**M**/S/C), sprint target, 
 - KP2: Hasil menampilkan nama, no. HP, jumlah order, dan **tanda piutang** bila ada.
 
 **US-402 Tambah pelanggan dari layar order** · BR-CUS-01, 04 · M · Sprint 2
-- KP1: Form singkat: nama (wajib), no. HP (opsional tetapi disarankan), alamat, catatan.
+- KP1: Form singkat: nama (wajib), no. HP (opsional tetapi disarankan; bila diisi 10–13 digit — P-15), alamat, catatan.
 - KP2: No. HP duplikat memunculkan peringatan dan pilihan memakai pelanggan yang sudah ada.
 
 **US-403 Riwayat pelanggan** · BR-CUS-03 · M · Sprint 2
@@ -474,6 +474,8 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | P-11 | Harga bawaan layanan contoh di wizard (US-202 KP1)? *(disetujui 7 Des 2026)* | Kiloan, min. 3 kg, pembulatan 0,1 kg: Cuci Kering Lipat Rp 6.000/kg, Cuci Setrika Rp 7.000/kg, Setrika Saja Rp 5.000/kg. Satuan: Bed Cover Single Rp 25.000/pcs, Bed Cover Queen/King Rp 35.000/pcs, Selimut Rp 20.000/pcs, Boneka Besar Rp 25.000/pcs, Sepatu Rp 30.000/pasang, Tas Rp 35.000/pcs, Karpet Rp 15.000/m², Jas Rp 25.000/pcs. Semua bisa diubah owner |
 | P-12 | ID aplikasi Android (permanen)? *(disetujui 7 Des 2026)* | `id.beresin.laundry` (build dev: `id.beresin.laundry.dev`); BeresIn Penerbit: `id.beresin.penerbit` |
 | P-13 | Durasi pasca-cuci untuk **layanan satuan** (belum ada di BRD 8.2.4)? *(disetujui 7 Des 2026)* | Item yang pakai mesin (bed cover, selimut, boneka) sama dengan *Cuci Kering Lipat*: Reguler 4 jam, Express 2 jam, Kilat 1 jam. Item tanpa mesin (sepatu, tas, karpet, jas): Reguler 24 jam, Express 12 jam, Kilat 6 jam. Bisa diubah owner per layanan |
+| P-14 | Panjang no. HP usaha (US-203)? *(feedback uji Sprint 1, 8 Des 2026)* | Minimal **10**, maksimal **13 digit**, dihitung dalam bentuk `08…` (`+62 812…` dihitung sebagai `0812…`) |
+| P-15 | Aturan 10–13 digit (P-14) berlaku juga untuk **no. HP pelanggan** (US-402)? *(disetujui 8 Des 2026)* | Ya, sama dengan no. HP usaha (no. HP pelanggan tetap opsional) |
 
 ### Pertanyaan Terbuka
 
@@ -526,3 +528,5 @@ Belum ada.
 | 0.3 | 6 Des 2026 | Selaras dengan SPEC-Antrian v0.2: horizon antrian dapat diatur (US-205 KP3), pengingat siklus lewat waktu (US-611 KP3) |
 | 0.5 | 7 Des 2026 | Sprint 1: P-11 harga bawaan layanan & P-12 ID aplikasi disetujui owner; tambah pertanyaan terbuka P-13 (durasi pasca-cuci layanan satuan) |
 | 0.6 | 7 Des 2026 | P-13 disetujui owner sesuai usulan (durasi pasca-cuci layanan satuan) |
+| 0.7 | 8 Des 2026 | Feedback uji Sprint 1: P-14 no. HP usaha 10–13 digit (US-203 KP1); tambah pertanyaan terbuka P-15 (aturan yang sama untuk no. HP pelanggan) |
+| 0.8 | 8 Des 2026 | P-15 disetujui owner: no. HP pelanggan juga 10–13 digit (US-402 KP1) |

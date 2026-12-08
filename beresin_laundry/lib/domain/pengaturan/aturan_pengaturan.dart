@@ -30,12 +30,28 @@ class AturanPengaturan {
     return null;
   }
 
-  /// No. HP boleh kosong. Bila diisi: 9–15 digit, boleh diawali `+62`/`0`.
+  // Feedback owner Sprint 1 (8 Des 2026): No. HP 10–13 digit.
+  static const int panjangNoHpMin = 10;
+  static const int panjangNoHpMaks = 13;
+
+  /// No. HP boleh kosong. Bila diisi: boleh diawali `0` / `62` / `+62`;
+  /// panjangnya dihitung dalam bentuk tersimpan `08…` dan harus
+  /// [panjangNoHpMin]–[panjangNoHpMaks] digit.
   static String? validasiNoHp(String? noHp) {
-    final s = (noHp ?? '').replaceAll(RegExp(r'[\s\-()]'), '');
-    if (s.isEmpty) return null;
-    if (!RegExp(r'^(\+62|62|0)\d{8,13}$').hasMatch(s)) {
-      return 'Nomor HP tidak valid (contoh: 0812 3456 7890)';
+    final mentah = (noHp ?? '').replaceAll(RegExp(r'[\s\-()]'), '');
+    if (mentah.isEmpty) return null;
+    if (!RegExp(r'^\+?\d+$').hasMatch(mentah)) {
+      return 'Nomor HP hanya boleh berisi angka';
+    }
+    final s = normalisasiNoHp(mentah);
+    if (!s.startsWith('0')) {
+      return 'Nomor HP diawali 0, 62, atau +62 (contoh: 0812 3456 7890)';
+    }
+    if (s.length < panjangNoHpMin) {
+      return 'Nomor HP minimal $panjangNoHpMin digit';
+    }
+    if (s.length > panjangNoHpMaks) {
+      return 'Nomor HP maksimal $panjangNoHpMaks digit';
     }
     return null;
   }

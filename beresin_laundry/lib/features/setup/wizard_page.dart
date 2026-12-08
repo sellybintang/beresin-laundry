@@ -193,7 +193,10 @@ class _LangkahProfilState extends ConsumerState<_LangkahProfil> {
             key: const ValueKey('wizard.no_hp'),
             controller: _noHp,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'No. HP / WhatsApp'),
+            decoration: const InputDecoration(
+              labelText: 'No. HP / WhatsApp',
+              helperText: '10–13 digit, contoh 0812 3456 7890',
+            ),
             validator: AturanPengaturan.validasiNoHp,
           ),
           const SizedBox(height: 12),

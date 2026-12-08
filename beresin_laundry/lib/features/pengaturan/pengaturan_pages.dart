@@ -199,6 +199,7 @@ class _ProfilUsahaPageState extends ConsumerState<ProfilUsahaPage> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'No. HP / WhatsApp',
+                  helperText: '10–13 digit, contoh 0812 3456 7890',
                 ),
                 validator: AturanPengaturan.validasiNoHp,
               ),
