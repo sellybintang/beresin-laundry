@@ -1,6 +1,7 @@
+import '../antrian/penjadwal_antrian.dart';
 import '../kalender/kalender_operasional.dart';
 
-/// Validasi isian order & estimasi sementara (US-501, US-502, SPEC 4.4).
+/// Validasi isian order (US-501, US-502, US-607).
 class AturanOrder {
   const AturanOrder._();
 
@@ -39,15 +40,27 @@ class AturanOrder {
     return null;
   }
 
-  /// USERFLOW F02 D1: satu item satuan yang lebih berat dari kapasitas mesin
-  /// terbesar tidak bisa dicuci. `null` = boleh.
+  /// USERFLOW F02 D1 / SPEC 3 (TC-14): satu item satuan yang lebih berat dari
+  /// kapasitas mesin aktif terbesar tidak bisa dicuci. `null` = boleh.
   static String? validasiBobotItem({
+    required String namaItem,
     required int? bobotSetaraG,
     required int? kapasitasTerbesarG,
   }) {
-    if (bobotSetaraG == null || kapasitasTerbesarG == null) return null;
-    if (bobotSetaraG > kapasitasTerbesarG) {
-      return 'Satu item lebih berat dari kapasitas mesin terbesar';
+    if (bobotSetaraG == null) return null;
+    return PenjadwalAntrian.validasiKapasitas(
+      namaItem: namaItem,
+      bobotG: bobotSetaraG,
+      kapasitasTerbesarG: kapasitasTerbesarG,
+    );
+  }
+
+  /// P-06 / US-607 KP3: estimasi manual hanya boleh **memundurkan** estimasi
+  /// sistem. `null` = boleh (atau tidak diatur).
+  static String? validasiEstimasiManual(DateTime? manual, DateTime sistem) {
+    if (manual == null) return null;
+    if (manual.isBefore(sistem)) {
+      return 'Estimasi manual tidak boleh lebih cepat dari estimasi sistem';
     }
     return null;
   }
@@ -83,23 +96,4 @@ class AturanOrder {
   ) => kalender.bukaBerikutnya(
     kalender.tambahJamKalenderTanpaLibur(dibuat, janjiJam),
   );
-
-  /// Estimasi di nota **sementara** (Sprint 2, sebelum mesin antrian dibuat
-  /// di Sprint 3):
-  /// - order tanpa mesin: maks(dibuat + pasca-cuci operasional, janji)
-  ///   — sama dengan SPEC TC-15;
-  /// - order dengan mesin: janji minimum kelas. Sprint 3 menghitung ulang
-  ///   memakai antrian.
-  static DateTime estimasiSementara({
-    required KalenderOperasional kalender,
-    required DateTime dibuat,
-    required int janjiJam,
-    required int pascaCuciMenit,
-    required bool pakaiMesin,
-  }) {
-    final janji = estimasiJanji(kalender, dibuat, janjiJam);
-    if (pakaiMesin) return janji;
-    final antrian = kalender.tambahMenitOperasional(dibuat, pascaCuciMenit);
-    return antrian.isAfter(janji) ? antrian : janji;
-  }
 }

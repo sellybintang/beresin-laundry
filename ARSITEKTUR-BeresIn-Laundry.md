@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [PRD](PRD-BeresIn-Laundry.md) v0.3 · [SPEC-Antrian](SPEC-Antrian-BeresIn-Laundry.md) v0.2 · [BRD](BRD-BeresIn-Laundry.md) v0.8 |
 | Paket WBS | 2.4 Arsitektur aplikasi · 2.5 Model data |
-| Versi | 0.4 (disetujui di Milestone M1; diperbarui hasil Sprint 2) |
+| Versi | 0.5 (disetujui di Milestone M1; diperbarui hasil Sprint 3) |
 | Tanggal | 6 Desember 2026 |
 
 Bagian A menjelaskan **bagaimana aplikasi dibangun**, bagian B menjelaskan **data apa yang disimpan**. Pilihan teknologi yang dicatat sebagai *kandidat* akan dikunci lewat uji coba singkat (spike) di sprint yang disebut.
@@ -448,7 +448,7 @@ Saat order diubah (US-505), baris item dihapus lalu ditulis ulang; isi sebelum &
 | mesin_id | TEXT FK | |
 | status | TEXT | `rencana` / `berjalan` / `selesai` / `dibatalkan` |
 | berat_g | INTEGER | |
-| isi | TEXT | JSON potongan: `[{"item_id":"…","berat_g":5000,"utuh":true}]` |
+| isi | TEXT | JSON potongan: `[{"layanan_id":"…","berat_g":5000,"utuh":true}]`. Memakai id layanan (bukan id baris item) agar unit yang sudah dicuci tetap dikenali walau baris order ditulis ulang saat diubah (US-505) |
 | urutan_antrian | INTEGER | |
 | mulai_rencana_pada, selesai_rencana_pada | INTEGER | |
 | mulai_aktual_pada, selesai_aktual_pada | INTEGER | |
@@ -456,6 +456,8 @@ Saat order diubah (US-505), baris item dihapus lalu ditulis ulang; isi sebelum &
 | id_notif_selesai, id_notif_pengingat | INTEGER | untuk membatalkan notifikasi |
 
 Indeks: `(status, mesin_id)`, `pesanan_id`.
+
+Siklus `rencana` adalah **hasil hitungan** mesin antrian (SPEC 10), bukan data transaksi: setiap hitung ulang menulis ulang baris `rencana` (id lama dipakai ulang per pasangan order–mesin agar tombol di layar tetap mengenai siklus yang sama) dan menghapus sisanya. Siklus `berjalan`, `selesai`, dan `dibatalkan` tidak pernah dihapus (RB-13). Siklus yang dibatalkan karena mesin Rusak/Perawatan memakai `diubah_pada` sebagai waktu pembatalan untuk posisi darurat.
 
 ### `pembayaran`
 
@@ -574,3 +576,4 @@ Diisi saat setup awal: 3 kelas kecepatan (BRD 8.2.1), satuan hitung (pcs, pasang
 | 0.2 | 6 Des 2026 | A-02, A-03, A-04 disetujui owner; A-01 (alat script testing) masih terbuka |
 | 0.3 | 7 Des 2026 | Sprint 1: ADR-09 enkripsi SQLite3MultipleCiphers (hasil spike), ADR-10 backup otomatis Android dimatikan; tabel `pengaturan` + `pin_gagal`, `pin_terkunci_sampai`, `langkah_setup`; rincian jeda PIN. Aplikasi berada di folder `beresin_laundry/` pada repositori |
 | 0.4 | 8 Des 2026 | Sprint 2: skema v2 (23 tabel) — tabel `layanan_biaya_kelas` (P-16), kolom diskon di `pesanan`, kolom snapshot biaya/berat + urutan di `item_pesanan`, `per_kg` digabung ke `nominal`; langkah migrasi v1→v2 (B8); ubah order menulis ulang item + jejak di riwayat |
+| 0.5 | 9 Des 2026 | Sprint 3: mesin antrian Dart murni di `lib/domain/antrian/` (`PenjadwalAntrian`) + `AntrianRepository` (hitung ulang dalam satu transaksi, setiap kejadian pemicu & tiap 5 menit). Format `siklus.isi` memakai `layanan_id`; aturan penulisan ulang siklus `rencana`. Tanpa perubahan skema (tetap v2) |

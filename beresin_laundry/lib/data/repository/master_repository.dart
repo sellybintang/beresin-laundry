@@ -2,15 +2,18 @@ import 'package:drift/drift.dart';
 
 import '../../domain/harga/harga_order.dart';
 import '../db/app_database.dart';
+import 'antrian_repository.dart';
 import 'pengaturan_repository.dart';
 
-/// Master data: mesin (wizard; master lengkap US-304 di Sprint 3), layanan
+/// Master data: mesin (US-304; perubahan memicu hitung ulang antrian), layanan
 /// (US-301/302), kelas kecepatan (US-303), satuan hitung, kategori
 /// pengeluaran (US-305).
 class MasterRepository {
-  MasterRepository(this._db);
+  MasterRepository(this._db, [AntrianRepository? antrian])
+    : _antrian = antrian ?? AntrianRepository(_db);
 
   final AppDatabase _db;
+  final AntrianRepository _antrian;
 
   static const kapasitasMaksG = 100000; // 100 kg
   static const durasiMaksMenit = 600; // 10 jam
@@ -67,6 +70,7 @@ class MasterRepository {
             ),
           );
     });
+    await _antrian.jadwalUlang();
   }
 
   Future<void> ubahMesin({
@@ -89,11 +93,22 @@ class MasterRepository {
         diubahPada: Value(sekarangMs()),
       ),
     );
+    await _antrian.jadwalUlang();
   }
 
   /// US-304 KP3: mesin yang punya riwayat siklus hanya bisa dinonaktifkan.
   Future<void> hapusMesin(String id) async {
     await _db.transaction(() async {
+      final berjalan =
+          await (_db.select(_db.siklus)..where(
+                (s) => s.mesinId.equals(id) & s.status.equals('berjalan'),
+              ))
+              .get();
+      if (berjalan.isNotEmpty) {
+        throw const GalatValidasi(
+          'Mesin sedang menjalankan siklus. Tekan Selesai dulu.',
+        );
+      }
       final dipakai =
           await (_db.select(_db.siklus)
                 ..where((s) => s.mesinId.equals(id))
@@ -110,6 +125,7 @@ class MasterRepository {
         await (_db.delete(_db.mesin)..where((m) => m.id.equals(id))).go();
       }
     });
+    await _antrian.jadwalUlang();
   }
 
   // -------------------------------------------------------------- layanan
@@ -357,7 +373,7 @@ class MasterRepository {
   }) async {
     final g = validasiKelas(nama: nama, janjiJam: janjiJam, biaya: biaya);
     if (g != null) throw GalatValidasi(g);
-    return _db.transaction(() async {
+    final hasil = await _db.transaction(() async {
       final sama = await (_db.select(
         _db.kelasKecepatan,
       )..where((k) => k.nama.lower().equals(nama.trim().toLowerCase()))).get();
@@ -410,6 +426,9 @@ class MasterRepository {
       }
       return idBaru;
     });
+    // Prioritas terendah bisa berubah (SPEC 4.1).
+    await _antrian.jadwalUlang();
+    return hasil;
   }
 
   /// US-303 KP3: minimal 1 kelas aktif.
@@ -434,6 +453,7 @@ class MasterRepository {
         ),
       );
     });
+    await _antrian.jadwalUlang();
   }
 
   /// US-303 KP3: urutan prioritas diatur ulang (seret). [idUrut] dari
@@ -457,6 +477,7 @@ class MasterRepository {
         );
       }
     });
+    await _antrian.jadwalUlang();
   }
 
   // --------------------------------------------------- US-302 satuan hitung

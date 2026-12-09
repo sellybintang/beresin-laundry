@@ -288,7 +288,10 @@ void main() {
       ),
     );
     await tunggu(tester);
-    await tester.enterText(find.byKey(const ValueKey('$kunci.nilai')), '10.000');
+    await tester.enterText(
+      find.byKey(const ValueKey('$kunci.nilai')),
+      '10.000',
+    );
     await tunggu(tester);
     expect(
       find.text('Rp 30.000 + Rp 10.000 = Rp 40.000/pasang'),

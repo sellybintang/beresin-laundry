@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repository/antrian_repository.dart' show StatusMesin;
 import '../../data/repository/master_repository.dart';
 import '../../domain/harga/harga_order.dart';
 import '../umum/widget_umum.dart';
@@ -1023,7 +1024,7 @@ class MesinListPage extends ConsumerWidget {
               title: Text(m.nama),
               subtitle: Text(
                 '${formatBerat(m.kapasitasG)} · ${m.durasiSiklusMenit} '
-                'menit/siklus',
+                'menit/siklus · ${StatusMesin.label(m.status)}',
               ),
               trailing: const Icon(Icons.edit_outlined),
               onTap: () => dialogMesin(context, ref, mesin: m),

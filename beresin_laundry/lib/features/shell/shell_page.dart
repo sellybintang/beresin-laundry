@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../mesin/mesin_pages.dart';
 import '../pengaturan/pengaturan_pages.dart';
 import '../umum/widget_umum.dart';
 
@@ -26,51 +27,53 @@ class ShellPage extends StatelessWidget {
     // Pengaturan (Lainnya).
     final tampilFab =
         shell.currentIndex != _tabLaporan && shell.currentIndex != _tabLainnya;
-    return Scaffold(
-      body: shell,
-      floatingActionButton: tampilFab
-          ? FloatingActionButton.extended(
-              key: const ValueKey('order_baru.fab'),
-              onPressed: () => context.push(Rute.orderBaru),
-              icon: const Icon(Icons.add),
-              label: const Text('Order Baru'),
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(
-            key: ValueKey('nav.beranda'),
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Beranda',
-          ),
-          NavigationDestination(
-            key: ValueKey('nav.mesin'),
-            icon: Icon(Icons.local_laundry_service_outlined),
-            selectedIcon: Icon(Icons.local_laundry_service),
-            label: 'Mesin',
-          ),
-          NavigationDestination(
-            key: ValueKey('nav.order'),
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Order',
-          ),
-          NavigationDestination(
-            key: ValueKey('nav.laporan'),
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart),
-            label: 'Laporan',
-          ),
-          NavigationDestination(
-            key: ValueKey('nav.lainnya'),
-            icon: Icon(Icons.menu),
-            label: 'Lainnya',
-          ),
-        ],
+    return PenjagaAntrian(
+      child: Scaffold(
+        body: shell,
+        floatingActionButton: tampilFab
+            ? FloatingActionButton.extended(
+                key: const ValueKey('order_baru.fab'),
+                onPressed: () => context.push(Rute.orderBaru),
+                icon: const Icon(Icons.add),
+                label: const Text('Order Baru'),
+              )
+            : null,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) =>
+              shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          destinations: const [
+            NavigationDestination(
+              key: ValueKey('nav.beranda'),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Beranda',
+            ),
+            NavigationDestination(
+              key: ValueKey('nav.mesin'),
+              icon: Icon(Icons.local_laundry_service_outlined),
+              selectedIcon: Icon(Icons.local_laundry_service),
+              label: 'Mesin',
+            ),
+            NavigationDestination(
+              key: ValueKey('nav.order'),
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long),
+              label: 'Order',
+            ),
+            NavigationDestination(
+              key: ValueKey('nav.laporan'),
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart),
+              label: 'Laporan',
+            ),
+            NavigationDestination(
+              key: ValueKey('nav.lainnya'),
+              icon: Icon(Icons.menu),
+              label: 'Lainnya',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -85,7 +88,7 @@ class BerandaPage extends ConsumerWidget {
     final p = ref.watch(pengaturanProvider).value;
     final sekarang = ref.watch(clockProvider).now();
     final jam = ref.watch(jamOperasionalProvider).value;
-    final mesin = ref.watch(mesinProvider).value ?? const [];
+    final berisiko = ref.watch(papanMesinProvider).value?.berisiko ?? 0;
     final jumlahOrder = ref.watch(jumlahOrderHariIniProvider).value ?? 0;
     final t = Theme.of(context);
     return Scaffold(
@@ -99,13 +102,21 @@ class BerandaPage extends ConsumerWidget {
             key: const ValueKey('beranda.jam_hari_ini'),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.local_laundry_service_outlined),
-              title: Text('${mesin.length} mesin cuci terdaftar'),
-              subtitle: const Text('Papan mesin & antrian hadir di Sprint 3–4'),
+          const KartuKapasitasHariIni(),
+          if (berisiko > 0)
+            Card(
+              child: ListTile(
+                key: const ValueKey('beranda.berisiko'),
+                leading: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Color(0xFFE65100),
+                ),
+                title: Text('$berisiko order Berisiko Terlambat'),
+                subtitle: const Text('Lihat di tab Mesin'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/mesin'),
+              ),
             ),
-          ),
           Card(
             child: ListTile(
               key: const ValueKey('beranda.order_hari_ini'),

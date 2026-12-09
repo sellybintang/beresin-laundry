@@ -29,6 +29,7 @@ void main() {
     test('F02 D1: item satuan lebih berat dari mesin terbesar ditolak', () {
       expect(
         AturanOrder.validasiBobotItem(
+          namaItem: 'Bed cover',
           bobotSetaraG: 12000,
           kapasitasTerbesarG: 10000,
         ),
@@ -36,6 +37,7 @@ void main() {
       );
       expect(
         AturanOrder.validasiBobotItem(
+          namaItem: 'Bed cover',
           bobotSetaraG: 5000,
           kapasitasTerbesarG: 10000,
         ),
@@ -43,6 +45,7 @@ void main() {
       );
       expect(
         AturanOrder.validasiBobotItem(
+          namaItem: 'Bed cover',
           bobotSetaraG: 5000,
           kapasitasTerbesarG: null,
         ),
@@ -68,46 +71,16 @@ void main() {
     );
   });
 
-  group('estimasi sementara Sprint 2 (SPEC 4.4)', () {
-    test('TC-15 order tanpa mesin: Setrika Saja Reg 5 kg H 10.00', () {
-      // Antrian H 16.00 (10.00 + 6 jam pasca-cuci); janji H+2 10.00.
-      final e = AturanOrder.estimasiSementara(
-        kalender: s0,
-        dibuat: h(0, 10),
-        janjiJam: 48,
-        pascaCuciMenit: 360,
-        pakaiMesin: false,
-      );
-      expect(e, h(2, 10));
-    });
-
+  group('estimasi manual P-06 & janji', () {
     test('TC-12 janji jatuh saat tutup digeser ke buka berikutnya', () {
-      // Kilat 6 jam dari H 16.00 = 22.00 → H+1 08.00.
       expect(AturanOrder.estimasiJanji(s0, h(0, 16), 6), h(1, 8));
     });
 
-    test('order dengan mesin memakai janji minimum (antrian di Sprint 3)', () {
-      final e = AturanOrder.estimasiSementara(
-        kalender: s0,
-        dibuat: h(0, 15),
-        janjiJam: 48,
-        pascaCuciMenit: 480,
-        pakaiMesin: true,
-      );
-      expect(e, h(2, 15));
-    });
-
-    test('tanpa mesin, pasca-cuci lebih lama dari janji → pasca-cuci', () {
-      // Kilat (janji 6 jam) untuk Sepatu pasca-cuci 24 jam operasional.
-      final e = AturanOrder.estimasiSementara(
-        kalender: s0,
-        dibuat: h(0, 8),
-        janjiJam: 6,
-        pascaCuciMenit: 24 * 60,
-        pakaiMesin: false,
-      );
-      // 24 jam operasional = 2 hari penuh (12 jam/hari) → H+1 20.00
-      expect(e, h(1, 20));
+    test('estimasi manual hanya boleh memundurkan', () {
+      expect(AturanOrder.validasiEstimasiManual(null, h(2, 15)), isNull);
+      expect(AturanOrder.validasiEstimasiManual(h(2, 15), h(2, 15)), isNull);
+      expect(AturanOrder.validasiEstimasiManual(h(3, 9), h(2, 15)), isNull);
+      expect(AturanOrder.validasiEstimasiManual(h(2, 14), h(2, 15)), isNotNull);
     });
   });
 }

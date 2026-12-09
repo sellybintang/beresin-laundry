@@ -56,6 +56,9 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
   final Set<String> _kondisi = {};
 
   Future<Pratinjau>? _pratinjau;
+
+  /// P-06 / US-607 KP3: estimasi manual (hanya memundurkan).
+  DateTime? _estimasiManual;
   bool _menyimpan = false;
   bool _siap = false;
 
@@ -105,6 +108,7 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
     jumlahPotong: int.tryParse(_potong.text.trim()),
     kondisi: _kondisi.toList(),
     catatanKondisi: _catatan.text,
+    estimasiManual: _ubah ? null : _estimasiManual,
   );
 
   int get _langkahAwal => _ubah ? 1 : 0;
@@ -114,7 +118,9 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
     setState(() {
       _langkah = langkah;
       if (langkah == 3) {
-        _pratinjau = ref.read(pesananRepositoryProvider).pratinjau(_draft);
+        _pratinjau = ref
+            .read(pesananRepositoryProvider)
+            .pratinjau(_draft, pesananId: widget.pesananId);
       }
     });
   }
@@ -447,6 +453,7 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
                   : AturanOrder.validasiJumlah(m, desimal: i.izinkanDesimal);
               if (g != null) return g;
               return AturanOrder.validasiBobotItem(
+                namaItem: i.nama,
                 bobotSetaraG: i.bobotSetaraG,
                 kapasitasTerbesarG: kapasitas,
               );
@@ -610,30 +617,57 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
                   gaya: t.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.event_available_outlined),
-                    title: Text(
-                      _ubah
-                          ? 'Estimasi di nota tidak berubah'
-                          : formatWaktuRingkas(p.estimasi),
-                      key: const ValueKey('order_baru.estimasi'),
-                    ),
-                    subtitle: Text(
-                      _ubah
-                          ? 'Nota yang sudah tercetak tetap (RB-09)'
-                          : p.pakaiMesin
-                          ? 'Estimasi selesai (janji minimum kelas). '
-                                'Antrian mesin dihitung mulai versi berikutnya.'
-                          : 'Estimasi selesai · tidak masuk antrian mesin',
-                    ),
-                  ),
+                _KartuAntrian(
+                  p: p,
+                  ubah: _ubah,
+                  manual: _estimasiManual,
+                  onUbahEstimasi: _ubah ? null : () => _pilihEstimasi(p),
+                  onHapusManual: () => setState(() => _estimasiManual = null),
                 ),
                 if (p.pakaiMesin && !p.adaMesinAktif)
                   const KotakPeringatan(
                     'Tidak ada mesin aktif. Order tetap bisa disimpan dan '
                     'ditandai Berisiko Terlambat.',
+                    key: ValueKey('order_baru.tanpa_mesin'),
+                  )
+                else if (p.antrian.tidakAdaMesin)
+                  const KotakPeringatan(
+                    'Tidak ada mesin aktif yang cukup besar untuk sebagian '
+                    'cucian. Order tetap bisa disimpan dan ditandai Berisiko '
+                    'Terlambat.',
+                    key: ValueKey('order_baru.tanpa_mesin'),
                   ),
+                if (p.antrian.melebihiHorizon)
+                  KotakPeringatan(
+                    'Antrian melebihi ${p.horizonHari} hari. Estimasi memakai '
+                    'janji minimum kelas; order ditandai Berisiko Terlambat.',
+                    key: const ValueKey('order_baru.melebihi_horizon'),
+                  ),
+                if (!_ubah && p.antrian.antrianPenuh) ...[
+                  KotakPeringatan(
+                    'Antrian penuh, estimasi mundur ke '
+                    '${formatWaktuRingkas(p.estimasi)} (janji kelas '
+                    '${_kelasOrder!.nama}: '
+                    '${formatWaktuRingkas(p.antrian.estimasiJanji)}).',
+                    key: const ValueKey('order_baru.antrian_penuh'),
+                  ),
+                  // US-607 KP2: Lanjut (= Simpan), Ganti kelas, Batal.
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton(
+                        key: const ValueKey('order_baru.ganti_kelas'),
+                        onPressed: () => _ke(1),
+                        child: const Text('Ganti kelas'),
+                      ),
+                      TextButton(
+                        key: const ValueKey('order_baru.batal'),
+                        onPressed: () => context.pop(),
+                        child: const Text('Batal'),
+                      ),
+                    ],
+                  ),
+                ],
                 if (_kondisi.isNotEmpty || _catatan.text.trim().isNotEmpty)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -654,13 +688,53 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
               style: gayaTombolRingkas,
               key: const ValueKey('order_baru.simpan'),
               onPressed: _menyimpan ? null : _simpan,
-              child: Text(_ubah ? 'Simpan perubahan' : 'Simpan order'),
+              child: Text(
+                _ubah
+                    ? 'Simpan perubahan'
+                    : p.antrian.antrianPenuh
+                    ? 'Lanjut simpan'
+                    : 'Simpan order',
+              ),
             ),
           ),
         ],
       );
     },
   );
+
+  /// P-06: owner memilih tanggal & jam yang tidak lebih cepat dari estimasi
+  /// sistem.
+  Future<void> _pilihEstimasi(Pratinjau p) async {
+    final sistem = p.estimasi;
+    final awal = _estimasiManual ?? sistem;
+    final tanggal = await showDatePicker(
+      context: context,
+      initialDate: awal,
+      firstDate: DateTime(sistem.year, sistem.month, sistem.day),
+      lastDate: sistem.add(const Duration(days: 90)),
+      helpText: 'Estimasi selesai',
+    );
+    if (tanggal == null || !mounted) return;
+    final jam = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(awal),
+      helpText: 'Jam selesai',
+    );
+    if (jam == null || !mounted) return;
+    final dipilih = DateTime(
+      tanggal.year,
+      tanggal.month,
+      tanggal.day,
+      jam.hour,
+      jam.minute,
+    );
+    final g = AturanOrder.validasiEstimasiManual(dipilih, sistem);
+    if (g != null) {
+      tampilkanPesan(context, g, galat: true);
+      return;
+    }
+    setState(() => _estimasiManual = dipilih == sistem ? null : dipilih);
+  }
 
   Future<void> _dialogDiskon(int sebelumDiskon) async {
     var persen = _diskon.persen;
@@ -839,6 +913,126 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
             2 => _langkahKondisi(),
             _ => _langkahPratinjau(),
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// US-607 KP1: jumlah siklus, no. antrian, estimasi mulai cuci, estimasi
+/// selesai (+ estimasi manual P-06).
+class _KartuAntrian extends StatelessWidget {
+  const _KartuAntrian({
+    required this.p,
+    required this.ubah,
+    required this.manual,
+    required this.onUbahEstimasi,
+    required this.onHapusManual,
+  });
+
+  final Pratinjau p;
+  final bool ubah;
+  final DateTime? manual;
+  final VoidCallback? onUbahEstimasi;
+  final VoidCallback onHapusManual;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final a = p.antrian;
+    final estimasi = manual ?? p.estimasi;
+    Widget info(String label, String nilai, String kunci) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(nilai, key: ValueKey('order_baru.$kunci')),
+        ],
+      ),
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (p.pakaiMesin) ...[
+              info(
+                'Berat masuk mesin',
+                formatBerat(p.beratMesinG),
+                'berat_mesin',
+              ),
+              if (a.jumlahSiklusRencana > 0) ...[
+                info(
+                  'Jumlah siklus',
+                  '${a.jumlahSiklusRencana}',
+                  'jumlah_siklus',
+                ),
+                info(
+                  'No. antrian',
+                  a.noAntrian == null ? '-' : '${a.noAntrian}',
+                  'no_antrian',
+                ),
+                if (a.mulaiCuci != null)
+                  info(
+                    'Estimasi mulai cuci',
+                    formatWaktuRingkas(a.mulaiCuci!),
+                    'mulai_cuci',
+                  ),
+              ] else if (a.sedangDicuci)
+                info('Antrian', 'Sedang dicuci', 'no_antrian'),
+            ] else
+              Text(
+                'Tidak masuk antrian mesin',
+                key: const ValueKey('order_baru.tanpa_antrian'),
+                style: t.textTheme.bodySmall,
+              ),
+            const Divider(height: 16),
+            Text(
+              ubah ? 'Estimasi terkini' : 'Estimasi selesai (di nota)',
+              style: t.textTheme.labelLarge,
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    formatWaktuRingkas(estimasi),
+                    key: const ValueKey('order_baru.estimasi'),
+                    style: t.textTheme.titleLarge,
+                  ),
+                ),
+                if (onUbahEstimasi != null)
+                  TextButton(
+                    key: const ValueKey('order_baru.ubah_estimasi'),
+                    onPressed: onUbahEstimasi,
+                    child: const Text('Ubah'),
+                  ),
+              ],
+            ),
+            if (manual != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Diatur manual · estimasi sistem '
+                      '${formatWaktuRingkas(p.estimasi)}',
+                      style: t.textTheme.bodySmall,
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('order_baru.hapus_manual'),
+                    onPressed: onHapusManual,
+                    child: const Text('Pakai sistem'),
+                  ),
+                ],
+              )
+            else if (ubah)
+              Text(
+                'Estimasi di nota tidak berubah (RB-09). Bila estimasi '
+                'terkini lebih lambat, order ditandai Berisiko Terlambat.',
+                style: t.textTheme.bodySmall,
+              ),
+          ],
         ),
       ),
     );

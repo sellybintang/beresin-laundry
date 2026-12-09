@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repository/pesanan_repository.dart';
+import '../mesin/mesin_pages.dart';
 import '../umum/widget_umum.dart';
 import 'order_editor_page.dart';
 
@@ -95,7 +96,8 @@ class OrderTile extends StatelessWidget {
       ),
       subtitle: Text(
         '${o.kelasNamaSnapshot} · ${StatusPesanan.label(o.status)} · '
-        'estimasi ${formatWaktuRingkas(_waktu(o.estimasiNotaPada))}',
+        'estimasi ${formatWaktuRingkas(_waktu(o.estimasiNotaPada))}'
+        '${o.berisikoTerlambat && !batal ? ' · Berisiko Terlambat' : ''}',
       ),
       trailing: Text(formatRupiah(o.totalRp)),
       onTap: () => context.push('/pesanan/${o.id}'),
@@ -201,9 +203,20 @@ class DetailOrderPage extends ConsumerWidget {
             leading: const Icon(Icons.schedule),
             title: Text('Diterima ${formatTanggalWaktu(_waktu(o.dibuatPada))}'),
             subtitle: Text(
-              'Estimasi selesai ${formatTanggalWaktu(_waktu(o.estimasiNotaPada))}',
+              [
+                'Estimasi selesai (nota) '
+                    '${formatTanggalWaktu(_waktu(o.estimasiNotaPada))}'
+                    '${o.estimasiManual ? ' · manual' : ''}',
+                if (o.estimasiTerkiniPada != null &&
+                    o.estimasiTerkiniPada != o.estimasiNotaPada &&
+                    o.status != StatusPesanan.dibatalkan)
+                  'Estimasi terkini '
+                      '${formatTanggalWaktu(_waktu(o.estimasiTerkiniPada!))}',
+              ].join('\n'),
+              key: const ValueKey('detail_order.estimasi'),
             ),
           ),
+          DaftarSiklusOrder(pesananId: o.id),
           const JudulBagian('Rincian'),
           for (final i in d.item) ...[
             baris(
@@ -269,6 +282,9 @@ class DetailOrderPage extends ConsumerWidget {
     'dibuat' => 'Order dibuat',
     'diubah' => 'Order diubah',
     'dibatalkan' => 'Order dibatalkan',
+    'siklus_mulai' => 'Siklus dimulai',
+    'siklus_selesai' => 'Siklus selesai',
+    'siklus_batal' => 'Siklus dibatalkan',
     _ => j,
   };
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/db/app_database.dart';
 import '../domain/harga/harga_order.dart';
 import '../features/master/master_pages.dart';
+import '../features/mesin/mesin_pages.dart';
 import '../features/order/order_editor_page.dart';
 import '../features/order/order_pages.dart';
 import '../features/pelanggan/pelanggan_pages.dart';
@@ -70,6 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Rute.setup, builder: (_, _) => const WizardPage()),
       // Layar penuh di atas tab (bisa dibuka dari mana saja).
       GoRoute(path: Rute.orderBaru, builder: (_, _) => const OrderEditorPage()),
+      GoRoute(path: '/kapasitas', builder: (_, _) => const KapasitasPage()),
       GoRoute(
         path: '/pesanan/:id',
         builder: (_, s) => DetailOrderPage(id: s.pathParameters['id']!),
@@ -96,11 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/mesin',
-                builder: (_, _) => const SegeraHadirPage(
-                  judul: 'Mesin',
-                  ikon: Icons.local_laundry_service_outlined,
-                  keterangan: 'Papan mesin & antrian dibangun di Sprint 3–4.',
-                ),
+                builder: (_, _) => const PapanMesinPage(),
               ),
             ],
           ),

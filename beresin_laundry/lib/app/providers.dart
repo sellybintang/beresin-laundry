@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/app_database.dart';
+import '../data/repository/antrian_repository.dart';
 import '../data/repository/master_repository.dart';
 import '../data/repository/pelanggan_repository.dart';
 import '../data/repository/pengaturan_repository.dart';
@@ -17,12 +18,23 @@ final databaseProvider = Provider<AppDatabase>(
   (ref) => throw UnimplementedError('databaseProvider harus di-override'),
 );
 
+/// Mesin antrian (SPEC-Antrian) di lapisan data.
+final antrianRepositoryProvider = Provider<AntrianRepository>(
+  (ref) => AntrianRepository(ref.watch(databaseProvider)),
+);
+
 final pengaturanRepositoryProvider = Provider<PengaturanRepository>(
-  (ref) => PengaturanRepository(ref.watch(databaseProvider)),
+  (ref) => PengaturanRepository(
+    ref.watch(databaseProvider),
+    ref.watch(antrianRepositoryProvider),
+  ),
 );
 
 final masterRepositoryProvider = Provider<MasterRepository>(
-  (ref) => MasterRepository(ref.watch(databaseProvider)),
+  (ref) => MasterRepository(
+    ref.watch(databaseProvider),
+    ref.watch(antrianRepositoryProvider),
+  ),
 );
 
 final pinHasherProvider = Provider<PinHasher>((ref) => PinHasher());
@@ -55,6 +67,7 @@ final pesananRepositoryProvider = Provider<PesananRepository>(
   (ref) => PesananRepository(
     ref.watch(databaseProvider),
     ref.watch(pengaturanRepositoryProvider),
+    ref.watch(antrianRepositoryProvider),
   ),
 );
 
@@ -76,3 +89,14 @@ final kategoriPengeluaranProvider =
     StreamProvider<List<KategoriPengeluaranRow>>(
       (ref) => ref.watch(masterRepositoryProvider).pantauKategoriPengeluaran(),
     );
+
+/// Tab Mesin: kartu mesin + antrian (versi dasar papan mesin, P-18).
+final papanMesinProvider = StreamProvider<PapanMesin>(
+  (ref) => ref.watch(antrianRepositoryProvider).pantauPapan(),
+);
+
+/// Semua mesin termasuk yang nonaktif (nama mesin di riwayat siklus).
+final mesinSemuaProvider = StreamProvider<List<MesinRow>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db.select(db.mesin).watch();
+});

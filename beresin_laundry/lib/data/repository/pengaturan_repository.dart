@@ -7,6 +7,7 @@ import '../../domain/kalender/kalender_operasional.dart';
 import '../../domain/nota/format_nota.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
 import '../db/app_database.dart';
+import 'antrian_repository.dart';
 
 /// Galat validasi yang pesannya aman ditampilkan ke owner.
 class GalatValidasi implements Exception {
@@ -19,12 +20,14 @@ class GalatValidasi implements Exception {
 /// Pengaturan usaha, jam operasional, antrian, PIN & status setup
 /// (PRD E2: US-201..206).
 ///
-/// Catatan US-204 KP3 / F15: perubahan jam operasional & aturan antrian akan
-/// memicu `JadwalUlangAntrian` setelah mesin antrian dibuat (Sprint 3).
+/// US-204 KP3 / F15: perubahan jam operasional, hari libur, dan aturan
+/// antrian memicu hitung ulang antrian (SPEC 5.1).
 class PengaturanRepository {
-  PengaturanRepository(this._db);
+  PengaturanRepository(this._db, [AntrianRepository? antrian])
+    : _antrian = antrian ?? AntrianRepository(_db);
 
   final AppDatabase _db;
+  final AntrianRepository _antrian;
 
   // ---------------------------------------------------------------- baca
 
@@ -42,14 +45,8 @@ class PengaturanRepository {
   )..orderBy([(h) => OrderingTerm(expression: h.tanggal)])).watch();
 
   /// Kalender operasional terkini (dipakai mesin antrian & layar kapasitas).
-  Future<KalenderOperasional> ambilKalender() async {
-    final jam = _keJamBuka(await _db.select(_db.jamOperasional).get());
-    final libur = await _db.select(_db.hariLibur).get();
-    return KalenderOperasional(
-      jamPerHari: jam,
-      liburKhusus: libur.map((l) => parseKunciTanggal(l.tanggal)),
-    );
-  }
+  Future<KalenderOperasional> ambilKalender() =>
+      AntrianRepository.bacaKalender(_db);
 
   static Map<int, JamBuka> _keJamBuka(List<JamOperasionalRow> rows) => {
     for (final r in rows)
@@ -120,6 +117,7 @@ class PengaturanRepository {
         ]);
       }
     });
+    await _antrian.jadwalUlang();
   }
 
   Future<void> tambahHariLibur(DateTime tanggal, String keterangan) async {
@@ -140,10 +138,15 @@ class PengaturanRepository {
             keterangan: Value(keterangan.trim()),
           ),
         );
+    await _antrian.jadwalUlang();
   }
 
-  Future<void> hapusHariLibur(String tanggal) =>
-      (_db.delete(_db.hariLibur)..where((h) => h.tanggal.equals(tanggal))).go();
+  Future<void> hapusHariLibur(String tanggal) async {
+    await (_db.delete(
+      _db.hariLibur,
+    )..where((h) => h.tanggal.equals(tanggal))).go();
+    await _antrian.jadwalUlang();
+  }
 
   // ----------------------------------------- US-205 aturan jam tutup
 
@@ -166,6 +169,7 @@ class PengaturanRepository {
         horizonAntrianHari: Value(horizonHari),
       ),
     );
+    await _antrian.jadwalUlang();
   }
 
   // ----------------------------------------- US-206 batas tidak diambil

@@ -4,12 +4,13 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../../core/format.dart';
+import '../../domain/antrian/penjadwal_antrian.dart';
 import '../../domain/harga/harga_order.dart';
-import '../../domain/kalender/kalender_operasional.dart';
 import '../../domain/nota/format_nota.dart';
 import '../../domain/order/aturan_order.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
 import '../db/app_database.dart';
+import 'antrian_repository.dart';
 import 'master_repository.dart';
 import 'pengaturan_repository.dart';
 
@@ -198,6 +199,7 @@ class DraftOrder {
     this.jumlahPotong,
     this.kondisi = const [],
     this.catatanKondisi,
+    this.estimasiManual,
   });
 
   final String? pelangganId;
@@ -209,6 +211,43 @@ class DraftOrder {
   final int? jumlahPotong;
   final List<String> kondisi;
   final String? catatanKondisi;
+
+  /// P-06: estimasi selesai yang diatur owner (hanya boleh lebih lambat dari
+  /// estimasi sistem). `null` = memakai estimasi sistem.
+  final DateTime? estimasiManual;
+
+  DraftOrder denganEstimasiManual(DateTime? t) => DraftOrder(
+    pelangganId: pelangganId,
+    namaPelanggan: namaPelanggan,
+    noHp: noHp,
+    kelas: kelas,
+    item: item,
+    diskon: diskon,
+    jumlahPotong: jumlahPotong,
+    kondisi: kondisi,
+    catatanKondisi: catatanKondisi,
+    estimasiManual: t,
+  );
+
+  /// Potongan mesin untuk mesin antrian (SPEC 3).
+  List<ItemMesin> get itemMesin => [
+    for (final i in item)
+      if (i.pakaiMesin)
+        if (i.kiloan)
+          ItemMesin.dapatDibagi(kunci: i.layananId, beratG: i.jumlah)
+        else if ((i.bobotSetaraG ?? 0) > 0)
+          if (i.izinkanDesimal)
+            ItemMesin.dapatDibagi(
+              kunci: i.layananId,
+              beratG: (i.jumlah * i.bobotSetaraG! + 999) ~/ 1000,
+            )
+          else
+            ItemMesin.utuh(
+              kunci: i.layananId,
+              bobotG: i.bobotSetaraG!,
+              jumlahUnit: i.jumlah ~/ 1000,
+            ),
+  ];
 
   HasilOrder get harga =>
       HargaOrder.hitung([for (final i in item) i.masukan], diskon: diskon);
@@ -241,21 +280,28 @@ class DraftOrder {
   }
 }
 
-/// Isi layar pratinjau (SCR-08) versi Sprint 2.
+/// Isi layar pratinjau (SCR-08, US-607).
 class Pratinjau {
   const Pratinjau({
     required this.harga,
-    required this.estimasi,
+    required this.antrian,
     required this.beratMesinG,
     required this.adaMesinAktif,
+    required this.horizonHari,
   });
 
   final HasilOrder harga;
-  final DateTime estimasi;
+
+  /// Hasil mesin antrian untuk order ini (no. antrian, siklus, estimasi).
+  final EstimasiOrder antrian;
   final int beratMesinG;
   final bool adaMesinAktif;
+  final int horizonHari;
 
   bool get pakaiMesin => beratMesinG > 0;
+
+  /// Estimasi sistem (SPEC 6: maks(estimasi antrian, estimasi janji)).
+  DateTime get estimasi => antrian.estimasiTerkini;
 }
 
 class PesananDetail {
@@ -280,41 +326,63 @@ class PesananDetail {
 
 /// Penerimaan order (PRD E5: US-501, 502, 504, 505, 506).
 ///
-/// Antrian mesin (siklus, no. antrian, estimasi antrian) dibuat di Sprint 3;
-/// pembayaran di Sprint 5; cetak nota di Sprint 5.
+/// Setiap perubahan order memicu hitung ulang antrian (SPEC 5.1, US-606).
+/// Pembayaran & cetak nota di Sprint 5.
 class PesananRepository {
-  PesananRepository(this._db, this._pengaturan);
+  PesananRepository(this._db, this._pengaturan, [AntrianRepository? antrian])
+    : _antrian = antrian ?? AntrianRepository(_db);
 
   final AppDatabase _db;
   final PengaturanRepository _pengaturan;
+  final AntrianRepository _antrian;
 
   // ------------------------------------------------------------ pratinjau
 
-  Future<Pratinjau> pratinjau(DraftOrder d) async {
+  /// US-607: harga + hasil mesin antrian tanpa menyimpan. [pesananId] diisi
+  /// pada mode ubah (order lama diganti isian baru).
+  Future<Pratinjau> pratinjau(DraftOrder d, {String? pesananId}) async {
     final g = d.validasi();
     if (g != null) throw GalatValidasi(g);
-    final kalender = await _pengaturan.ambilKalender();
-    final mesin = await _mesinAktif();
-    return _hitungPratinjau(d, kalender, clock.now(), mesin.isNotEmpty);
+    // SPEC 3 langkah 3 / TC-14.
+    final kapasitas = await kapasitasTerbesarG();
+    for (final i in d.item) {
+      if (!i.pakaiMesin || i.kiloan || i.izinkanDesimal) continue;
+      final gk = AturanOrder.validasiBobotItem(
+        namaItem: i.nama,
+        bobotSetaraG: i.bobotSetaraG,
+        kapasitasTerbesarG: kapasitas,
+      );
+      if (gk != null) throw GalatValidasi(gk);
+    }
+    final lama = pesananId == null ? null : await _ambilPesanan(pesananId);
+    final p = await _antrian.pratinjau(
+      OrderAntrian(
+        id: lama?.id ?? '_draft',
+        noNota: lama?.noNota ?? '~',
+        dibuat: lama == null
+            ? clock.now()
+            : DateTime.fromMillisecondsSinceEpoch(lama.dibuatPada),
+        prioritas: d.kelas.prioritas,
+        bolehMenyalip: d.kelas.bolehMenyalip,
+        janjiJam: d.kelas.janjiJam,
+        pascaCuciMenit: d.pascaCuciMenit,
+        item: d.itemMesin,
+        estimasiNota: lama == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(lama.estimasiNotaPada),
+        urutManual: lama?.urutManual,
+        kunciMesinId: lama?.kunciMesinId,
+      ),
+      gantiOrderLama: lama != null,
+    );
+    return Pratinjau(
+      harga: d.harga,
+      antrian: p.estimasi,
+      beratMesinG: d.beratMesinG,
+      adaMesinAktif: p.adaMesinAktif,
+      horizonHari: p.horizonHari,
+    );
   }
-
-  static Pratinjau _hitungPratinjau(
-    DraftOrder d,
-    KalenderOperasional kalender,
-    DateTime sekarang,
-    bool adaMesinAktif,
-  ) => Pratinjau(
-    harga: d.harga,
-    estimasi: AturanOrder.estimasiSementara(
-      kalender: kalender,
-      dibuat: sekarang,
-      janjiJam: d.kelas.janjiJam,
-      pascaCuciMenit: d.pascaCuciMenit,
-      pakaiMesin: d.pakaiMesin,
-    ),
-    beratMesinG: d.beratMesinG,
-    adaMesinAktif: adaMesinAktif,
-  );
 
   Future<List<MesinRow>> _mesinAktif() =>
       (_db.select(_db.mesin)..where((m) => m.status.equals('aktif'))).get();
@@ -331,13 +399,13 @@ class PesananRepository {
   /// Menyimpan order baru dalam satu transaksi: nomor nota (US-504), order,
   /// item, riwayat. Mengembalikan baris pesanan.
   Future<PesananRow> buat(DraftOrder d) async {
-    final g = d.validasi();
-    if (g != null) throw GalatValidasi(g);
-    final kalender = await _pengaturan.ambilKalender();
-    final adaMesin = (await _mesinAktif()).isNotEmpty;
-    return _db.transaction(() async {
+    final p = await pratinjau(d);
+    final manual = d.estimasiManual;
+    final galatManual = AturanOrder.validasiEstimasiManual(manual, p.estimasi);
+    if (galatManual != null) throw GalatValidasi(galatManual);
+    final estimasiNota = manual ?? p.estimasi;
+    final baris = await _db.transaction(() async {
       final sekarang = clock.now();
-      final p = _hitungPratinjau(d, kalender, sekarang, adaMesin);
       final pengaturan = await _pengaturan.ambilPengaturan();
       final noNota = await _nomorNotaBerikutnya(
         pengaturan.prefixNota,
@@ -374,10 +442,11 @@ class PesananRepository {
               diskonJenis: Value(_diskonJenis(d.diskon)),
               diskonNilai: Value(d.diskon.ada ? d.diskon.nilai : null),
               totalRp: p.harga.totalRp,
-              estimasiNotaPada: p.estimasi.millisecondsSinceEpoch,
+              estimasiNotaPada: estimasiNota.millisecondsSinceEpoch,
+              estimasiManual: Value(manual != null),
               estimasiTerkiniPada: Value(p.estimasi.millisecondsSinceEpoch),
-              // SPEC 6: tanpa mesin aktif → Berisiko Terlambat.
-              berisikoTerlambat: Value(d.pakaiMesin && !adaMesin),
+              // SPEC 7.4: tanpa mesin aktif → Berisiko Terlambat.
+              berisikoTerlambat: Value(p.antrian.berisikoTerlambat),
               dibuatPada: Value(ms),
               diubahPada: Value(ms),
             ),
@@ -389,10 +458,10 @@ class PesananRepository {
               ..where((x) => x.id.equals(d.pelangganId!)))
             .write(PelangganCompanion(diubahPada: Value(ms)));
       }
-      return (_db.select(
-        _db.pesanan,
-      )..where((x) => x.id.equals(id))).getSingle();
+      return id;
     });
+    await _antrian.jadwalUlang();
+    return _ambilPesanan(baris);
   }
 
   /// US-504 / ARSITEKTUR A5.3: nomor urut per hari, tidak pernah dipakai
@@ -548,6 +617,7 @@ class PesananRepository {
         alasan: alasan.trim(),
       );
     });
+    await _antrian.jadwalUlang();
   }
 
   // -------------------------------------------------------- US-506 batal
@@ -583,14 +653,10 @@ class PesananRepository {
         );
       }
       final ms = sekarangMs();
-      await (_db.update(_db.siklus)
+      // SPEC 7.3: siklus Rencana dihapus (hasil hitungan, SPEC 10).
+      await (_db.delete(_db.siklus)
             ..where((s) => s.pesananId.equals(id) & s.status.equals('rencana')))
-          .write(
-            SiklusCompanion(
-              status: const Value('dibatalkan'),
-              diubahPada: Value(ms),
-            ),
-          );
+          .go();
       await (_db.update(_db.pesanan)..where((x) => x.id.equals(id))).write(
         PesananCompanion(
           status: const Value(StatusPesanan.dibatalkan),
@@ -607,6 +673,7 @@ class PesananRepository {
         alasan: alasan.trim(),
       );
     });
+    await _antrian.jadwalUlang();
   }
 
   // ------------------------------------------------------------------ baca

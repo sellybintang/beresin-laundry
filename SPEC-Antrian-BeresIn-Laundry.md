@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [BRD](BRD-BeresIn-Laundry.md) v0.7 (7.4, 7.7, 7.8, Bab 8) · [PRD](PRD-BeresIn-Laundry.md) v0.2 (E6) |
 | Paket WBS | 2.6 Spesifikasi mesin antrian |
-| Versi | 0.2 (Disetujui owner 6 Des 2026; Q-01..Q-05 diputuskan) |
+| Versi | 0.3 (Disetujui owner 6 Des 2026; Q-01..Q-05 diputuskan; diimplementasikan Sprint 3, 9 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Dipakai oleh | WBS 5.2–5.5 (kode), 8.1 (unit test) |
 
@@ -325,9 +325,26 @@ Tambahan kasus uji:
 
 ---
 
+## 11a. Catatan Implementasi (Sprint 3)
+
+Kode: `beresin_laundry/lib/domain/antrian/` (`PenjadwalAntrian`), tes `test/domain/antrian/penjadwal_antrian_test.dart`. **TC-01..TC-24 lulus dengan angka yang sama persis**; TC-25 (notifikasi) diuji di Sprint 4 bersama US-611.
+
+Perilaku tepi yang tidak tertulis eksplisit di atas, diterapkan sebagai berikut:
+
+| Kasus | Perilaku |
+|---|---|
+| Siklus berikutnya akan mulai melewati horizon (5.2) | Siklus itu dan sisanya tidak direncanakan; estimasi = estimasi janji; order ditandai *Berisiko Terlambat* (sama seperti 7.4) |
+| Sisa item tak terbagi lebih berat dari semua mesin **aktif** (mis. mesin besar sedang rusak) | Diperlakukan seperti 7.4 *Tidak ada mesin aktif* untuk order itu; order lain tetap dijadwalkan |
+| Status order otomatis | Ada siklus Berjalan → *Dicuci*; masih ada sisa berat → *Antri*; semua siklus Selesai → *Diproses* (US-609 KP4) |
+| Posisi darurat (7.1) | Berlaku sampai salah satu siklus order itu dimulai lagi sesudah pembatalan |
+| Durasi mesin tidak pernah muat dalam jam buka (mis. 13 jam, aturan *harus selesai*) | Mesin itu dilewati saat penempatan |
+
+---
+
 ## 12. Riwayat Perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 6 Des 2026 | Draft awal: model waktu, potongan tak terbagi, urutan & penempatan, estimasi, kejadian khusus, kapasitas, 23 kasus uji, 5 pertanyaan terbuka |
 | 0.2 | 6 Des 2026 | Q-01..Q-05 disetujui; horizon antrian dapat diatur owner (bawaan 60 hari); pengingat siklus lewat waktu; tambah TC-24, TC-25 |
+| 0.3 | 9 Des 2026 | Sprint 3: diimplementasikan; TC-01..TC-24 lulus sebagai unit test, TC-25 di Sprint 4. Tambah 11a Catatan Implementasi (perilaku tepi horizon, mesin tidak muat, status order otomatis) |

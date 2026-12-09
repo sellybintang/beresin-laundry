@@ -4,7 +4,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen acuan | [BRD-BeresIn-Laundry.md](BRD-BeresIn-Laundry.md) v0.7 |
-| Versi | 0.5 (8 Des 2026) |
+| Versi | 0.6 (9 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Mulai proyek | Senin, 7 Desember 2026 |
 | Target rilis Shopee | Senin, 19 April 2027 (usulan) |
@@ -345,5 +345,6 @@ Sebuah paket kerja dianggap selesai bila:
 | 0.3 | 7 Des 2026 | M1 tercapai (Fase 0 disetujui owner). Sprint 1 ditunda: development dipindah ke laptop lain yang akan dipasangi Flutter, JDK 17, Android SDK |
 | 0.4 | 7 Des 2026 | Laptop Windows baru siap (Flutter 3.50.2, JDK 17, Android SDK 36). **Sprint 1 dikerjakan lebih awal** (jadwal asli 21–24 Des): WBS 3.1–3.7 dan US-201..206 selesai dengan tes otomatis; menunggu demo & penerimaan owner. Catatan: unggah logo (US-203 KP1) dipindah ke Sprint 5 bersama printer; reset PIN (P-07) menunggu fitur lisensi di Sprint 6 |
 | 0.5 | 8 Des 2026 | Feedback uji Sprint 1 selesai (P-14, P-15). **Sprint 2 dikerjakan lebih awal** (jadwal asli 28 Des–1 Jan): US-301..303, 305, 401..403, 501, 502, 504..506 selesai dengan tes otomatis (137 tes lulus); keputusan P-16 & P-17; skema database v2. Menunggu demo & penerimaan owner. Catatan: antrian mesin & estimasi penuh di Sprint 3 (sementara estimasi = janji minimum kelas); pembayaran, refund saat batal & cetak nota di Sprint 5; daftar order per status di Sprint 4–5 |
+| 0.6 | 9 Des 2026 | **Sprint 3 dikerjakan lebih awal** (jadwal asli 4–8 Jan 2027): WBS 5.1–5.5 dan 8.1 — master mesin + status (US-304), mesin antrian & estimasi (US-601..608), pratinjau & peringatan antrian penuh/horizon, estimasi manual (US-607 KP3), kapasitas hari ini & 7 hari (US-613). SPEC-Antrian TC-01..TC-24 lulus sebagai unit test (185 tes lulus, TC-25 notifikasi menyusul Sprint 4). Keputusan P-18 (versi dasar Mulai/Selesai & status mesin ditarik dari Sprint 4) dan P-19. Menunggu demo & penerimaan owner |
 | 0.2 | 6 Des 2026 | Script testing owner dipindah ke Fase 2 QA (setelah development selesai); Definition of Done sprint memakai widget/integration test |
 | 0.1 | 6 Des 2026 | Draft awal WBS & project plan dari BRD v0.7: pelaksana Claude (AI agent) + owner, Flutter, mulai 7 Des 2026, target rilis 19 Apr 2027 |
