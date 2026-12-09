@@ -19,7 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'alur_awal_test.dart' show isiPin, ketikPin, layarHp, tunggu;
+import 'alur_awal_test.dart'
+    show isiPin, ketikPin, layarHp, lisensiAktifTes, tunggu;
 
 /// Sprint 5 di layar: printer (US-1101), Simpan & Cetak + label (F02,
 /// US-1102/1103), pengambilan & pelunasan (US-803, US-1104), cucian belum
@@ -107,6 +108,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          lisensiAktifTes,
           pinHasherProvider.overrideWithValue(PinHasher(iterasi: 10)),
           clockProvider.overrideWithValue(Clock.fixed(sekarang)),
           layananNotifikasiProvider.overrideWithValue(NotifikasiNonaktif()),

@@ -3,6 +3,7 @@ import 'package:beresin_laundry/app/kunci_aplikasi.dart';
 import 'package:beresin_laundry/app/providers.dart';
 import 'package:beresin_laundry/app/router.dart';
 import 'package:beresin_laundry/data/db/app_database.dart';
+import 'package:beresin_laundry/data/repository/lisensi_repository.dart';
 import 'package:beresin_laundry/domain/pin/pin.dart';
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
@@ -25,6 +26,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          lisensiAktifTes,
           pinHasherProvider.overrideWithValue(PinHasher(iterasi: 10)),
         ],
         child: const BeresinApp(),
@@ -215,4 +217,26 @@ Future<void> ketikPin(WidgetTester tester, String pin) async {
     await tester.pump();
   }
   await tunggu(tester);
+}
+
+/// Lisensi dianggap aktif di tes alur lain; aktivasi diuji di
+/// `sprint6_test.dart`.
+final lisensiAktifTes = statusLisensiProvider.overrideWith(
+  _LisensiAktifTes.new,
+);
+
+class _LisensiAktifTes extends StatusLisensiNotifier {
+  @override
+  Future<StatusLisensi> build() async => const SudahAktif(
+    LisensiRow(
+      id: 'utama',
+      noLisensi: 'BL-4QZ7M-8KD2Z',
+      idPerangkat: 'BRS-TES0-TES0-TES0',
+      kodeAktivasi: '',
+      versiMayor: 1,
+      diaktifkanPada: 0,
+      dibuatPada: 0,
+      diubahPada: 0,
+    ),
+  );
 }

@@ -19,6 +19,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : FlutterActivity() {
     private var printer: PrinterBluetooth? = null
+    private var berkas: Berkas? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -57,9 +58,75 @@ class MainActivity : FlutterActivity() {
                         result.success(false)
                     }
                 }
+                "androidId" -> result.success(
+                    Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "",
+                )
+                "versiAplikasi" -> {
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    val kode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else {
+                        @Suppress("DEPRECATION") info.versionCode.toLong()
+                    }
+                    result.success(mapOf("nama" to (info.versionName ?: ""), "kode" to kode))
+                }
+                "sidikSertifikat" -> result.success(sidikSertifikat())
+                "kirimEmail" -> {
+                    // US-101 KP4: alamat tujuan kosong dulu (P-28).
+                    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                        .putExtra(Intent.EXTRA_SUBJECT, call.argument<String>("subjek") ?: "")
+                        .putExtra(Intent.EXTRA_TEXT, call.argument<String>("isi") ?: "")
+                    try {
+                        startActivity(i)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                "mulaiUlang" -> {
+                    // Setelah pulihkan backup: buka ulang aplikasi dari awal.
+                    result.success(null)
+                    val i = packageManager.getLaunchIntentForPackage(packageName)!!
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    startActivity(i)
+                    Runtime.getRuntime().exit(0)
+                }
                 else -> result.notImplemented()
             }
         }
+        val b = Berkas(this)
+        berkas = b
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "id.beresin.laundry/berkas",
+        ).setMethodCallHandler(b)
+    }
+
+    @Deprecated("Dipakai pemilih berkas")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == Berkas.KODE_PILIH) berkas?.hasilPilih(resultCode, data)
+    }
+
+    /** SHA-256 sertifikat penanda tangan APK, hex huruf kecil (L-04). */
+    private fun sidikSertifikat(): String? = try {
+        val sertifikat = if (Build.VERSION.SDK_INT >= 28) {
+            val info = packageManager.getPackageInfo(
+                packageName,
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES,
+            )
+            info.signingInfo?.apkContentsSigners?.firstOrNull()
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(
+                packageName,
+                @Suppress("DEPRECATION") android.content.pm.PackageManager.GET_SIGNATURES,
+            ).signatures?.firstOrNull()
+        }
+        sertifikat?.let { s ->
+            java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+        }
+    } catch (e: Exception) {
+        null
     }
 
     override fun onRequestPermissionsResult(
@@ -68,6 +135,12 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Berkas.KODE_IZIN) {
+            berkas?.hasilIzin(
+                grantResults.isNotEmpty() &&
+                    grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED,
+            )
+        }
         if (requestCode == PrinterBluetooth.KODE_IZIN) {
             printer?.hasilMintaIzin(
                 grantResults.isNotEmpty() &&

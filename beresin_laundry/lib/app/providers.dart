@@ -1,17 +1,28 @@
+import 'dart:io';
+
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lisensi/lisensi.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../data/db/app_database.dart';
 import '../data/repository/antrian_repository.dart';
+import '../data/repository/backup_repository.dart';
+import '../data/repository/laporan_repository.dart';
+import '../data/repository/lisensi_repository.dart';
 import '../data/repository/master_repository.dart';
 import '../data/repository/nota_repository.dart';
 import '../data/repository/notifikasi_repository.dart';
 import '../data/repository/pelanggan_repository.dart';
 import '../data/repository/pembayaran_repository.dart';
 import '../data/repository/pengaturan_repository.dart';
+import '../data/repository/pengeluaran_repository.dart';
 import '../data/repository/pesanan_repository.dart';
 import '../domain/kalender/jam_buka.dart';
+import '../domain/lisensi/kunci_lisensi.dart';
 import '../domain/pin/pin.dart';
+import '../platform/berkas.dart';
 import '../platform/notifikasi_hp.dart';
 import '../platform/perangkat.dart';
 import '../platform/printer_bluetooth.dart';
@@ -146,4 +157,99 @@ final notaRepositoryProvider = Provider<NotaRepository>(
 
 final printerProvider = StreamProvider<PrinterRow?>(
   (ref) => ref.watch(notaRepositoryProvider).pantauPrinter(),
+);
+
+// ---------------------------------------------------------------- Sprint 6
+
+/// `true` di build `prod` (kunci lisensi produksi, cek sertifikat APK).
+final produksiProvider = Provider<bool>((ref) => appFlavor == 'prod');
+
+/// ID Perangkat HP ini (US-101 KP2), dari Android ID.
+final idPerangkatProvider = FutureProvider<String>((ref) async {
+  final androidId = await ref.watch(perangkatProvider).androidId();
+  return IdPerangkat.dariAndroidId(androidId);
+});
+
+final verifikatorProvider = FutureProvider<Verifikator>(
+  (ref) => KunciLisensi.verifikator(produksi: ref.watch(produksiProvider)),
+);
+
+final lisensiRepositoryProvider = Provider<LisensiRepository>(
+  (ref) => LisensiRepository(
+    ref.watch(databaseProvider),
+    sumberVerifikator: () => ref.read(verifikatorProvider.future),
+    sumberIdPerangkat: () => ref.read(idPerangkatProvider.future),
+  ),
+);
+
+/// Status aktivasi; diverifikasi ulang setiap aplikasi dibuka (LISENSI 5.4).
+class StatusLisensiNotifier extends AsyncNotifier<StatusLisensi> {
+  @override
+  Future<StatusLisensi> build() =>
+      ref.watch(lisensiRepositoryProvider).periksa();
+
+  /// US-102: mengaktifkan; status berubah bila berhasil.
+  Future<HasilVerifikasi> aktifkan(String noLisensi, String kode) async {
+    final h = await ref
+        .read(lisensiRepositoryProvider)
+        .aktifkan(noLisensi, kode);
+    if (h is Aktif) {
+      state = AsyncData(await ref.read(lisensiRepositoryProvider).periksa());
+    }
+    return h;
+  }
+}
+
+final statusLisensiProvider =
+    AsyncNotifierProvider<StatusLisensiNotifier, StatusLisensi>(
+      StatusLisensiNotifier.new,
+    );
+
+/// L-04: APK prod harus bertanda tangan sertifikat rilis BeresIn.
+final keaslianProvider = FutureProvider<bool>((ref) async {
+  if (!ref.watch(produksiProvider)) return true;
+  final sidik = await ref.watch(perangkatProvider).sidikSertifikat();
+  // Kanal tak terbaca (mis. Android aneh): jangan kunci pemilik sah.
+  return sidik == null || sidik == sidikSertifikatRilis;
+});
+
+final versiAplikasiProvider = FutureProvider<({String nama, int kode})>(
+  (ref) => ref.watch(perangkatProvider).versiAplikasi(),
+);
+
+final pengeluaranRepositoryProvider = Provider<PengeluaranRepository>(
+  (ref) => PengeluaranRepository(ref.watch(databaseProvider)),
+);
+
+final laporanRepositoryProvider = Provider<LaporanRepository>(
+  (ref) => LaporanRepository(ref.watch(databaseProvider)),
+);
+
+/// Documents/BeresIn & pemilih berkas (P-29). Tes: [BerkasTiruan].
+final layananBerkasProvider = Provider<LayananBerkas>(
+  (ref) => const BerkasAndroid(),
+);
+
+/// Di `main` di-override dengan kunci database perangkat.
+final penyalinDatabaseProvider = Provider<PenyalinDatabase>(
+  (ref) => const PenyalinDatabase(),
+);
+
+/// Folder data aplikasi (database, logo, backup lokal).
+final folderDataProvider = Provider<Future<Directory> Function()>(
+  (ref) => getApplicationDocumentsDirectory,
+);
+
+final backupRepositoryProvider = Provider<BackupRepository>(
+  (ref) => BackupRepository(
+    ref.watch(databaseProvider),
+    berkas: ref.watch(layananBerkasProvider),
+    penyalin: ref.watch(penyalinDatabaseProvider),
+    folderData: ref.watch(folderDataProvider),
+    versiAplikasi: () async {
+      final v = await ref.read(versiAplikasiProvider.future);
+      return '${v.nama}+${v.kode}';
+    },
+    pakaiIsolate: ref.watch(produksiProvider) || appFlavor == 'dev',
+  ),
 );

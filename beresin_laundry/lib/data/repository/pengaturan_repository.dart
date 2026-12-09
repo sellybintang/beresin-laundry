@@ -231,6 +231,17 @@ class PengaturanRepository {
     ),
   );
 
+  /// P-07 Lupa PIN (setelah No. Lisensi + Kode diverifikasi): PIN dihapus
+  /// agar owner membuat PIN baru; data tidak disentuh (LT-11).
+  Future<void> hapusPin() => _ubahPengaturan(
+    const PengaturanCompanion(
+      pinHash: Value(null),
+      pinSalt: Value(null),
+      pinGagal: Value(0),
+      pinTerkunciSampai: Value(null),
+    ),
+  );
+
   // ------------------------------------------------------ US-202 wizard
 
   Future<void> simpanLangkahSetup(int langkah) =>

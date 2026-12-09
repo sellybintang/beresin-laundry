@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [BRD](BRD-BeresIn-Laundry.md) v0.8 (7.1, 7.16, 7.17) · [PRD](PRD-BeresIn-Laundry.md) v0.4 (E1) · [ARSITEKTUR](ARSITEKTUR-BeresIn-Laundry.md) v0.2 (A6) |
 | Paket WBS | 2.7 Desain lisensi & aktivasi offline · dasar untuk 7.1–7.5 |
-| Versi | 0.2 (L-01..L-04 disetujui 7 Des 2026) |
+| Versi | 0.3 (9 Des 2026, Sprint 6) |
 | Tanggal | 6 Desember 2026 |
 
 ---
@@ -31,7 +31,7 @@
 | Kode | Contoh | Dibuat oleh | Isi |
 |---|---|---|---|
 | **ID Perangkat** | `BRS-7K2Q-9XM4-PL3D` | Aplikasi | Sidik jari HP (bagian 3) |
-| **No. Lisensi** | `BL-4QZ7M-8KD2X` | BeresIn Penerbit, saat pembelian | Nomor acak + huruf cek |
+| **No. Lisensi** | `BL-4QZ7M-8KD2Z` | BeresIn Penerbit, saat pembelian | Nomor acak + huruf cek |
 | **Kode Aktivasi** | `7K2QA 9TXMD …` (107 karakter) | BeresIn Penerbit, setelah pembeli mengirim ID Perangkat | Tanda tangan digital |
 
 Semua kode memakai alfabet **Crockford Base32** (`0–9`, `A–Z` tanpa `I L O U`). Saat diketik, huruf `O`→`0`, `I`/`L`→`1`, huruf kecil→kapital, spasi & tanda hubung diabaikan. Ini mencegah salah baca angka 0 dan huruf O.
@@ -63,7 +63,7 @@ Huruf cek membuat BeresIn Penerbit langsung menolak ID yang salah ketik sebelum 
 ```
 acak  = 9 karakter Base32 acak kriptografis (45 bit)
 cek   = 1 karakter (algoritma sama dengan ID Perangkat)
-No.   = "BL-" + 5 karakter + "-" + 5 karakter      → BL-4QZ7M-8KD2X
+No.   = "BL-" + 5 karakter + "-" + 5 karakter      → BL-4QZ7M-8KD2Z
 ```
 
 Dibuat satu kali per pembelian lisensi dan dicatat di register (bagian 6).
@@ -76,7 +76,7 @@ Dibuat satu kali per pembelian lisensi dan dicatat di register (bagian 6).
 
 ```
 pesan = "BERESIN|v{versiMayor}|{NoLisensi}|{IDPerangkat}"
-contoh: "BERESIN|v1|BL-4QZ7M-8KD2X|BRS-7K2Q-9XM4-PL3D"
+contoh: "BERESIN|v1|BL-4QZ7M-8KD2Z|BRS-7K2Q-9XM4-PL3D"
 ```
 
 - Algoritma tanda tangan: **Ed25519** (tanda tangan 64 byte).
@@ -113,7 +113,7 @@ Blok teks di email:
 
 ```
 === AKTIVASI BERESIN ===
-Lisensi : BL-4QZ7M-8KD2X
+Lisensi : BL-4QZ7M-8KD2Z
 Perangkat: BRS-7K2Q-9XM4-PL3D
 Kode    : 7K2QA 9TXMD … (dipotong; 4 karakter awal = tag ID Perangkat)
 ========================
@@ -186,7 +186,7 @@ Disimpan di database terenkripsi di dalam BeresIn Penerbit, dengan dua tabel ber
 
 | Kolom | Contoh (fiktif) |
 |---|---|
-| no_lisensi | BL-4QZ7M-8KD2X |
+| no_lisensi | BL-4QZ7M-8KD2Z |
 | no_pesanan_shopee | 2701110ABCDEF |
 | email | pembeli@contoh.id |
 | produk | lisensi / paket_printer |
@@ -197,7 +197,7 @@ Disimpan di database terenkripsi di dalam BeresIn Penerbit, dengan dua tabel ber
 
 | Kolom | Contoh (fiktif) |
 |---|---|
-| no_lisensi | BL-4QZ7M-8KD2X |
+| no_lisensi | BL-4QZ7M-8KD2Z |
 | id_perangkat | BRS-7K2Q-9XM4-PL3D |
 | versi_mayor | 1 |
 | jenis | baru / pindah / reset / upgrade |
@@ -211,8 +211,10 @@ File backup BeresIn Penerbit (register + kunci terenkripsi) **disimpan owner di 
 
 | Hal | Aturan |
 |---|---|
-| Pembuatan | Sekali, oleh BeresIn Penerbit, saat setup pertama (Fase 2) |
-| Penyimpanan | Di HP owner, terenkripsi dengan **kata sandi owner** (bukan PIN); kata sandi diminta sekali per sesi |
+| Pembuatan | Sekali. **Keputusan P-27 (PRD):** dibuat di laptop owner sebelum BeresIn Penerbit ada, dengan alat baris perintah `packages/lisensi/bin/penerbit.dart buat-kunci` (menolak bila kunci sudah ada). Hasil: `kunci-rahasia-lisensi.json` dan `kunci-publik-lisensi.txt` di `D:eresin-kunci` |
+| Penyimpanan | Terenkripsi dengan **kata sandi owner** (bukan PIN; min. 10 karakter): PBKDF2-SHA256 310.000 iterasi + AES-256-GCM. Di laptop: folder `D:eresin-kunci` (di luar repositori, juga berisi keystore APK). Nanti di HP owner: BeresIn Penerbit **mengimpor file kunci yang sama**, jadi kode lama & baru tetap satu kunci |
+| Kunci publik | Ditanam di APK `prod` (`lib/domain/lisensi/kunci_lisensi.dart`). Build `dev` & tes memakai kunci uji (LT-09) |
+| Alat laptop (sementara) | `buat-lisensi` membuat No. Lisensi baru dan mencatatnya di `register-lisensi.csv`; `buat-kode --lisensi … --perangkat …` membuat Kode Aktivasi, memeriksanya ulang dengan kunci publik, lalu mencetak blok siap tempel untuk email. Aturan pindah HP (LT-13..LT-15) baru ditegakkan BeresIn Penerbit |
 | Cadangan | Lewat menu Backup ke 2 lokasi terpisah; kata sandi dicatat terpisah dari file |
 | HP owner hilang | Kunci tetap aman selama kata sandi tidak diketahui. Pasang BeresIn Penerbit di HP baru → pulihkan backup → masukkan kata sandi |
 | Jika hilang | Kode baru tidak bisa dibuat untuk APK lama → harus rilis APK dengan kunci publik baru dan semua aktivasi baru diterbitkan ulang. **Wajib dihindari** |
@@ -288,6 +290,17 @@ sequenceDiagram
 | LT-16 | BeresIn Penerbit: kata sandi kunci salah | Kunci tidak terbuka, kode tidak bisa dibuat |
 | LT-17 | BeresIn Penerbit: pulihkan backup di HP lain + kata sandi benar | Register & kunci pulih; kode yang dibuat lolos verifikasi di BeresIn Laundry |
 
+**Pemetaan ke tes otomatis (Sprint 6):**
+
+| File tes | Kasus |
+|---|---|
+| `packages/lisensi/test/lisensi_test.dart` | LT-01..LT-06, LT-08, LT-09, LT-12, LT-16, LT-17 (format & verifikasi, berkas kunci) |
+| `beresin_laundry/test/data/sprint6_repository_test.dart` | LT-01, LT-02, LT-07 (aktivasi tersimpan; lisensi HP lama tidak ikut pulih ke HP baru) |
+| `beresin_laundry/test/features/sprint6_test.dart` | LT-01, LT-05, LT-10 (layar Aktivasi), LT-11 (Lupa PIN) |
+| Belum (BeresIn Penerbit, Fase 2) | LT-13..LT-15 |
+
+Catatan: contoh No. Lisensi di dokumen ini diperbaiki menjadi `BL-4QZ7M-8KD2Z` (huruf cek contoh lama salah).
+
 ---
 
 ## 10. Keputusan (disetujui owner 7 Des 2026)
@@ -307,3 +320,4 @@ sequenceDiagram
 |---|---|---|
 | 0.1 | 6 Des 2026 | Draft awal: format ID Perangkat, No. Lisensi, Kode Aktivasi (Ed25519 + tag perangkat), cara memasukkan, verifikasi, BeresIn Penerbit & register CSV, alur kasus, ancaman, 15 kasus uji, 4 pertanyaan terbuka |
 | 0.2 | 7 Des 2026 | L-01..L-04 disetujui. Alat penerbit menjadi aplikasi Android **BeresIn Penerbit** di HP owner: layar & menu, register di database terenkripsi + ekspor CSV, penyimpanan kunci di HP, backup; tambah ancaman HP owner hilang, LT-16, LT-17 |
+| 0.3 | 9 Des 2026 | Sprint 6: kunci rahasia produksi dibuat di laptop dengan alat baris perintah (P-27) lalu diimpor BeresIn Penerbit nanti (6.5); kunci publik ditanam di APK prod; pemetaan LT ke tes otomatis; contoh No. Lisensi diperbaiki ke `BL-4QZ7M-8KD2Z` |

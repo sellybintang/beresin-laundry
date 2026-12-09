@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [PRD](PRD-BeresIn-Laundry.md) v0.3 · [SPEC-Antrian](SPEC-Antrian-BeresIn-Laundry.md) v0.2 · [BRD](BRD-BeresIn-Laundry.md) v0.8 |
 | Paket WBS | 2.4 Arsitektur aplikasi · 2.5 Model data |
-| Versi | 0.7 (disetujui di Milestone M1; diperbarui hasil Sprint 5) |
+| Versi | 0.8 (disetujui di Milestone M1; diperbarui hasil Sprint 6) |
 | Tanggal | 6 Desember 2026 |
 
 Bagian A menjelaskan **bagaimana aplikasi dibangun**, bagian B menjelaskan **data apa yang disimpan**. Pilihan teknologi yang dicatat sebagai *kandidat* akan dikunci lewat uji coba singkat (spike) di sprint yang disebut.
@@ -149,10 +149,11 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 
 | Langkah | Rincian |
 |---|---|
-| Isi backup | Salinan database (snapshot konsisten) + folder foto & logo + `manifest.json` (versi aplikasi, versi skema, waktu, no. lisensi) |
-| Enkripsi | Arsip dienkripsi AES-GCM dengan kunci yang diturunkan dari **PIN saat backup dibuat** (PBKDF2/Argon2 + salt) |
-| Lokasi | Folder aplikasi; simpan 7 terakhir; **Bagikan** lewat menu bagikan Android |
-| Pulihkan | Pilih file → PIN backup → cek versi skema (migrasi bila lebih lama; tolak bila lebih baru) → ganti data → jadwal ulang antrian & notifikasi |
+| Isi backup | Salinan database **tanpa kunci perangkat** (`VACUUM INTO` lalu `PRAGMA rekey = ''` — kunci database Keystore tidak bisa dibawa ke HP lain) + logo + manifest (versi aplikasi, versi skema, waktu, no. lisensi, nama laundry) (ADR-13) |
+| Enkripsi | Satu file `.beresin`: header `BRSBAK` v1 + salt + nonce, isi dienkripsi AES-256-GCM dengan kunci PBKDF2-SHA256 (60.000 iterasi) dari **PIN aplikasi saat backup dibuat** (`lib/domain/backup/arsip_backup.dart`) |
+| Kapan | Otomatis sekali sehari setelah PIN benar pertama hari itu (US-1201 KP1), atau manual dengan PIN |
+| Lokasi | Folder aplikasi `backup/` **dan** `Documents/BeresIn` (P-29, tetap ada walau aplikasi di-uninstall) lewat kanal native `id.beresin.laundry/berkas` (`Berkas.kt`: MediaStore di Android 10+, file langsung + izin di Android 8–9); simpan 7 terakhir; **Bagikan** lewat menu bagikan Android; pengingat bila > 7 hari belum dibagikan |
+| Pulihkan | Pilih file (pemilih dokumen Android) → PIN backup → tolak bila versi skema lebih baru → konfirmasi "Data di HP ini akan diganti" → file database baru dienkripsi kunci HP ini (`hexrekey`) dan **disiapkan** sebagai `beresin_laundry.pulihkan` → aplikasi mulai ulang dan menukar file sebelum database dibuka. Baris lisensi HP ini dipertahankan (lisensi HP lama tidak ikut). Bisa dari Lainnya › Backup atau dari layar Buat PIN di HP baru |
 
 > Catatan: backup lama tetap memakai PIN lama. Layar pulihkan menjelaskan hal ini.
 
@@ -177,6 +178,7 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 | `RECEIVE_BOOT_COMPLETED` | Menjadwal ulang notifikasi setelah HP restart | Otomatis |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Dialog "izinkan berjalan di latar belakang" agar notifikasi tidak ditahan penghemat baterai (P-22) | Saat owner menekan "Matikan penghemat baterai" |
 | `BLUETOOTH_CONNECT` (Android 12+), `BLUETOOTH` / `BLUETOOTH_ADMIN` (Android 8–11). **Tanpa** `BLUETOOTH_SCAN` / lokasi: hanya printer yang sudah dipasangkan di Pengaturan Bluetooth HP | Printer (US-1101) | Saat membuka Lainnya › Printer |
+| `WRITE_EXTERNAL_STORAGE` (hanya Android 8–9, `maxSdkVersion 28`) | Menyimpan backup ke Documents/BeresIn (P-29). Android 10+ memakai MediaStore tanpa izin | Saat backup pertama |
 | Kamera | Foto cucian | Saat pertama memotret (Fase 4) |
 | ~~`INTERNET`~~ | **Tidak dipakai** di APK rilis | — |
 
@@ -213,6 +215,7 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 | ADR-10 | **Backup otomatis Android dimatikan** (`allowBackup=false`, aturan ekstraksi data) | Kunci di Keystore tidak ikut dicadangkan, jadi salinan otomatis tidak bisa dibuka; backup resmi lewat fitur Backup & Pulihkan (A5.4) | Membiarkan backup otomatis Google |
 | ADR-11 | **Notifikasi mesin = notifikasi lokal terjadwal** (`flutter_local_notifications`, AlarmManager tepat waktu) yang **diselaraskan** dengan papan mesin: daftar notifikasi yang seharusnya ada disusun Dart murni (`RencanaNotifikasi`, diuji TC-25), lalu dibandingkan dengan yang terjadwal di HP (yang kurang dijadwalkan, yang tidak perlu dibatalkan). Id notifikasi = hash stabil dari kunci (`selesai|<siklus>`) | Tetap muncul saat aplikasi ditutup, tanpa internet, dan setelah restart; tidak perlu layanan latar belakang yang boros baterai; penyelarasan membuat notifikasi tidak dobel | Foreground service / WorkManager berkala |
 | ADR-12 | **Printer: ESC/POS Dart murni + kanal native SPP**, hanya printer yang sudah dipasangkan (paired). Isi nota disusun sebagai baris abstrak (`isi_nota.dart`) lalu dipakai bersama oleh pencetak ESC/POS dan tampilan gambar nota (bagikan, P-26); logo dicetak sebagai gambar 1 bit (`GS v 0`) | Isi nota diuji otomatis tanpa printer; satu sumber untuk cetak & gambar; tanpa izin lokasi/scan; tanpa library pihak ketiga yang mungkin membawa izin internet | Library printer pihak ketiga; cetak seluruh nota sebagai gambar (lambat di printer murah) |
+| ADR-13 | **Backup = salinan database tanpa kunci perangkat dalam wadah terenkripsi PIN; pulihkan = tukar file saat mulai ulang.** Lisensi: paket Dart murni `packages/lisensi` (format, verifikasi Ed25519, berkas kunci rahasia) dipakai bersama aplikasi, tes, dan alat baris perintah laptop (P-27); aplikasi `prod` memeriksa sidik sertifikat APK saat berjalan (L-04) | Backup bisa dibuka di HP lain tanpa Keystore; tanpa perubahan skema; database tidak pernah ditimpa saat sedang terbuka; satu sumber kode lisensi untuk aplikasi & penerbit | Salin file database terenkripsi apa adanya (tidak bisa dibuka di HP lain); ekspor/impor per tabel ke JSON (lambat, rawan lupa kolom baru) |
 
 ---
 
@@ -582,3 +585,4 @@ Diisi saat setup awal: 3 kelas kecepatan (BRD 8.2.1), satuan hitung (pcs, pasang
 | 0.5 | 9 Des 2026 | Sprint 3: mesin antrian Dart murni di `lib/domain/antrian/` (`PenjadwalAntrian`) + `AntrianRepository` (hitung ulang dalam satu transaksi, setiap kejadian pemicu & tiap 5 menit). Format `siklus.isi` memakai `layanan_id`; aturan penulisan ulang siklus `rencana`. Tanpa perubahan skema (tetap v2) |
 | 0.6 | 9 Des 2026 | Sprint 4: ADR-11 notifikasi lokal terjadwal yang diselaraskan dengan papan mesin; izin Android A7 diperbarui (alarm tepat, pengecualian baterai); kanal `id.beresin.laundry/perangkat` di `MainActivity` untuk panduan baterai; riwayat order tetap append-only (urungkan Siap Diambil dicatat sebagai baris baru, perubahan status order tercatat). compileSdk 37 (syarat plugin notifikasi; minSdk 26 & targetSdk tetap). Tanpa perubahan skema (tetap v2) |
 | 0.7 | 9 Des 2026 | Sprint 5: ADR-12 printer ESC/POS Dart murni + kanal native SPP (`PrinterBluetooth.kt`); A2 stack printer, share_plus & image_picker dipilih; A7 izin Bluetooth tanpa scan/lokasi; pembayaran tidak pernah dihapus (batal = `dibatalkan_pada` + alasan), pengembalian dana = baris `pengembalian`; no. antrian di nota terima diambil dari riwayat `dibuat`; S&K `catatan_kaki_nota` null = teks bawaan (P-25). Build: `kotlin.incremental=false` dan lint rilis Android dimatikan (plugin image_picker membuat lint mogok di JDK 17). Tanpa perubahan skema (tetap v2) |
+| 0.8 | 9 Des 2026 | Sprint 6: ADR-13 format backup & pulihkan (tukar file saat mulai ulang) dan paket `packages/lisensi`; A5.4 diperbarui; A7 izin `WRITE_EXTERNAL_STORAGE` hanya Android 8–9 (P-29); kanal native `id.beresin.laundry/berkas` (Documents/BeresIn, pemilih file) dan tambahan kanal perangkat (ID Android, versi aplikasi, sidik sertifikat untuk L-04, kirim email, mulai ulang). Tanpa perubahan skema (tetap v2) |

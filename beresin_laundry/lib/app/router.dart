@@ -3,8 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/db/app_database.dart';
+import '../data/repository/lisensi_repository.dart';
 import '../domain/harga/harga_order.dart';
 import '../features/ambil/ambil_pages.dart';
+import '../features/backup/backup_pages.dart';
+import '../features/laporan/laporan_pages.dart';
+import '../features/lisensi/lisensi_pages.dart';
 import '../features/master/master_pages.dart';
 import '../features/mesin/mesin_pages.dart';
 import '../features/nota/nota_pages.dart';
@@ -13,6 +17,7 @@ import '../features/order/order_pages.dart';
 import '../features/pelanggan/pelanggan_pages.dart';
 import '../features/pengaturan/notifikasi_page.dart';
 import '../features/pengaturan/pengaturan_pages.dart';
+import '../features/pengeluaran/pengeluaran_pages.dart';
 import '../features/pin/buat_pin_page.dart';
 import '../features/pin/masuk_pin_page.dart';
 import '../features/printer/printer_page.dart';
@@ -29,16 +34,37 @@ class Rute {
   static const setup = '/setup';
   static const beranda = '/beranda';
   static const orderBaru = '/order-baru';
+  static const aktivasi = '/aktivasi';
+  static const tidakResmi = '/tidak-resmi';
+  static const lupaPin = '/lupa-pin';
+  static const pulihkan = '/pulihkan';
 
-  static const gerbang = {muat, buatPin, masukPin, setup};
+  static const gerbang = {
+    muat,
+    buatPin,
+    masukPin,
+    setup,
+    aktivasi,
+    tidakResmi,
+    lupaPin,
+  };
+
+  /// Layar yang boleh dibuka saat gerbang mengarah ke layar lain.
+  static const pengecualian = {masukPin: lupaPin, buatPin: pulihkan};
 }
 
-/// Gerbang aplikasi (USERFLOW peta navigasi, F01):
-/// data belum termuat → buat PIN → masuk PIN → wizard → aplikasi.
-///
-/// Aktivasi lisensi (SCR-01) akan ditambahkan di depan gerbang ini di
-/// Sprint 6.
-String? tujuanGerbang(PengaturanRow? p, {required bool terkunci}) {
+/// Gerbang aplikasi (USERFLOW peta navigasi, F01): APK resmi (L-04) →
+/// aktivasi (SCR-01) → data termuat → buat PIN → masuk PIN → wizard →
+/// aplikasi. [aktif] `null` = status lisensi belum termuat.
+String? tujuanGerbang(
+  PengaturanRow? p, {
+  required bool terkunci,
+  bool? aktif = true,
+  bool asli = true,
+}) {
+  if (!asli) return Rute.tidakResmi;
+  if (aktif == null) return Rute.muat;
+  if (!aktif) return Rute.aktivasi;
   if (p == null) return Rute.muat;
   if (p.pinHash == null) return Rute.buatPin;
   if (terkunci) return Rute.masukPin;
@@ -50,6 +76,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final segarkan = ValueNotifier<int>(0);
   ref.listen(pengaturanProvider, (_, _) => segarkan.value++);
   ref.listen(kunciAplikasiProvider, (_, _) => segarkan.value++);
+  ref.listen(statusLisensiProvider, (_, _) => segarkan.value++);
+  ref.listen(keaslianProvider, (_, _) => segarkan.value++);
 
   final router = GoRouter(
     initialLocation: Rute.beranda,
@@ -59,8 +87,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       final tujuan = tujuanGerbang(
         ref.read(pengaturanProvider).value,
         terkunci: ref.read(kunciAplikasiProvider),
+        aktif: switch (ref.read(statusLisensiProvider)) {
+          AsyncData(:final value) => value is SudahAktif,
+          // Galat membaca lisensi: anggap belum aktif (layar aktivasi).
+          AsyncError() => false,
+          _ => null,
+        },
+        asli: ref.read(keaslianProvider).value ?? true,
       );
-      if (tujuan != null) return lokasi == tujuan ? null : tujuan;
+      if (tujuan != null) {
+        if (lokasi == tujuan) return null;
+        if (Rute.pengecualian[tujuan] == lokasi) return null;
+        return tujuan;
+      }
       if (Rute.gerbang.contains(lokasi)) return Rute.beranda;
       return null;
     },
@@ -73,6 +112,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Rute.buatPin, builder: (_, _) => const BuatPinPage()),
       GoRoute(path: Rute.masukPin, builder: (_, _) => const MasukPinPage()),
       GoRoute(path: Rute.setup, builder: (_, _) => const WizardPage()),
+      GoRoute(path: Rute.aktivasi, builder: (_, _) => const AktivasiPage()),
+      GoRoute(path: Rute.tidakResmi, builder: (_, _) => const TidakResmiPage()),
+      GoRoute(path: Rute.lupaPin, builder: (_, _) => const LupaPinPage()),
+      GoRoute(path: Rute.pulihkan, builder: (_, _) => const PulihkanPage()),
+      GoRoute(
+        path: '/info-lisensi',
+        builder: (_, _) => const InfoLisensiPage(),
+      ),
+      GoRoute(path: '/pengeluaran', builder: (_, _) => const PengeluaranPage()),
+      GoRoute(path: '/backup', builder: (_, _) => const BackupPage()),
       // Layar penuh di atas tab (bisa dibuka dari mana saja).
       GoRoute(path: Rute.orderBaru, builder: (_, _) => const OrderEditorPage()),
       GoRoute(path: '/kapasitas', builder: (_, _) => const KapasitasPage()),
@@ -130,15 +179,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/laporan',
-                builder: (_, _) => const SegeraHadirPage(
-                  judul: 'Laporan',
-                  ikon: Icons.bar_chart_outlined,
-                  keterangan:
-                      'Laporan keuangan & operasional dibangun di Sprint 6.',
-                ),
-              ),
+              GoRoute(path: '/laporan', builder: (_, _) => const LaporanPage()),
             ],
           ),
           StatefulShellBranch(

@@ -61,7 +61,10 @@ void main() {
     expect(s, contains('BRS-20270111-0001'));
     expect(s, contains('11/01/27 08.15'));
     expect(s, contains('0812****789'));
-    expect(t.firstWhere((b) => b.startsWith('No. HP')), endsWith('0812****789'));
+    expect(
+      t.firstWhere((b) => b.startsWith('No. HP')),
+      endsWith('0812****789'),
+    );
     expect(s, contains('5 kg x Rp 7.000'));
     expect(s, contains('TOTAL'));
     expect(s, contains('Rp 35.000'));

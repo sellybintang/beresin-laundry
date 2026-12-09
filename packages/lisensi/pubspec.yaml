@@ -1,0 +1,14 @@
+name: lisensi
+description: "Kode lisensi BeresIn bersama (LISENSI-BeresIn-Laundry.md): ID Perangkat, No. Lisensi, Kode Aktivasi Ed25519."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  cryptography: ^2.9.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^6.0.0

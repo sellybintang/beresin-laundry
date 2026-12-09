@@ -4,7 +4,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen acuan | [BRD-BeresIn-Laundry.md](BRD-BeresIn-Laundry.md) v0.7 · [WBS-Project-Plan-BeresIn-Laundry.md](WBS-Project-Plan-BeresIn-Laundry.md) v0.1 |
-| Versi | 0.12 (9 Des 2026) |
+| Versi | 0.13 (9 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Paket WBS | 2.1 PRD & user story |
 | Platform | Android 8.0+, Flutter, full offline, 1 pengguna (owner) |
@@ -488,6 +488,9 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | P-24 | Aturan DP (US-801)? *(disetujui 9 Des 2026)* | **Bebas**: lebih dari Rp 0 dan kurang dari total. Sisanya piutang yang wajib lunas saat diambil (RB-10) |
 | P-25 | S&K di bagian bawah nota (US-203, US-1102)? *(disetujui 9 Des 2026)* | **Teks bawaan** dan bisa diubah owner di Profil usaha: "Cucian yang tidak diambil lebih dari {N} hari di luar tanggung jawab kami. Kerusakan/luntur akibat sifat bahan bukan tanggung jawab laundry. Komplain maks. 1x24 jam setelah diambil, dengan menunjukkan nota." {N} mengikuti batas Perlu Tindak Lanjut. Dikosongkan = nota tanpa S&K |
 | P-26 | Nota bisa dibagikan sebagai gambar (BR-PRT-06)? *(disetujui 9 Des 2026)* | **Ya, ikut Sprint 5**: tombol Bagikan di layar Nota membuat gambar nota (sama dengan hasil cetak) lalu membuka menu Bagikan HP (mis. WhatsApp). Aplikasi tetap tanpa izin internet |
+| P-27 | Di mana kunci rahasia lisensi produksi dibuat, sebelum BeresIn Penerbit ada (US-101..105)? *(disetujui 9 Des 2026)* | **Dibuat sekarang di laptop owner** dengan alat baris perintah `packages/lisensi/bin/penerbit.dart` (perintah `buat-kunci`, `buat-lisensi`, `buat-kode`). File kunci disimpan di `D:eresin-kunci` (di luar repositori), dikunci kata sandi owner; kunci publiknya ditanam di APK. Register lisensi berupa CSV di folder yang sama. Nanti BeresIn Penerbit mengimpor kunci yang sama (LISENSI 6.5) |
+| P-28 | Tujuan tombol "Kirim via Email" di layar Aktivasi (US-101 KP3)? *(disetujui 9 Des 2026)* | **Kosong dulu**: aplikasi email terbuka dengan subjek & isi (ID Perangkat) sudah terisi; pembeli mengetik alamat tujuan sendiri. Alamat email resmi BeresIn diisi sebelum rilis di Shopee |
+| P-29 | Lokasi penyimpanan backup lokal (US-1201)? *(disetujui 9 Des 2026)* | **Folder Documents/BeresIn** di penyimpanan HP: tetap ada walau aplikasi di-uninstall. 7 backup terakhir disimpan; file dikunci PIN aplikasi. Android 8–9 meminta izin penyimpanan sekali; Android 10+ tanpa izin |
 
 ### Pertanyaan Terbuka
 
@@ -504,7 +507,7 @@ Belum ada.
 | 3 | 4–8 Jan 2027 | US-304, 601..608 (termasuk 607 KP3), 613 (KP1–KP2, P-19), versi dasar 609 & 610 (P-18) |
 | 4 | 11–15 Jan 2027 | US-609..612, 614, 701..703 (status bayar di daftar order US-701 KP1 ikut Sprint 5 bersama pembayaran) |
 | 5 | 18–22 Jan 2027 | US-704, 801..805, 1101..1105, sisa US-701 KP1 (status bayar), US-203 KP1 (logo), BR-PRT-06 (bagikan nota, P-26) |
-| 6 | 25–29 Jan 2027 | US-101..105, 901, 1001..1004, 1201..1203 |
+| 6 | 25–29 Jan 2027 | US-101..105, 901, 1001..1004, 1201..1203, reset PIN lewat lisensi (P-07) |
 | Fase 4 | Mar – Apr 2027 | US-503, 1005, 1006, sisa KP prioritas S |
 
 ---
@@ -546,3 +549,4 @@ Belum ada.
 | 0.10 | 9 Des 2026 | Sprint 3: P-18 versi dasar tombol Mulai/Selesai & status mesin ditarik ke Sprint 3; P-19 estimasi manual (US-607 KP3) dan kapasitas 7 hari (US-613 KP2) ikut Sprint 3; pemetaan sprint disesuaikan |
 | 0.11 | 9 Des 2026 | Sprint 4: P-20 bunyi notifikasi biasa, P-21 penanda Mendekati tenggat 2 jam & Terlambat, P-22 panduan penghemat baterai semua merek sasaran; status bayar di daftar order (US-701 KP1) menyusul Sprint 5 |
 | 0.12 | 9 Des 2026 | Sprint 5: P-23 pengembalian dana saat batal (nominal diisi owner), P-24 DP bebas, P-25 S&K bawaan yang bisa diubah, P-26 bagikan nota sebagai gambar ikut Sprint 5; logo nota (US-203 KP1) & status bayar di daftar order (US-701 KP1) selesai di Sprint 5 |
+| 0.13 | 9 Des 2026 | Sprint 6: P-27 kunci lisensi produksi dibuat di laptop owner (alat baris perintah) sebelum BeresIn Penerbit ada, P-28 tujuan "Kirim via Email" dikosongkan sampai rilis Shopee, P-29 backup di folder Documents/BeresIn; reset PIN lewat lisensi (P-07) masuk Sprint 6 |

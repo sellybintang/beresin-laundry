@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../../domain/laporan/laporan.dart';
 import '../ambil/ambil_pages.dart' show belumDiambilProvider;
+import '../backup/backup_pages.dart' show pengingatBackupProvider;
+import '../lisensi/lisensi_pages.dart' show PenjagaCatatanVersi;
 import '../mesin/mesin_pages.dart';
 import '../pengaturan/pengaturan_pages.dart';
 import '../umum/widget_umum.dart';
@@ -29,58 +32,61 @@ class ShellPage extends StatelessWidget {
     final tampilFab =
         shell.currentIndex != _tabLaporan && shell.currentIndex != _tabLainnya;
     return PenjagaAntrian(
-      child: Scaffold(
-        body: shell,
-        floatingActionButton: tampilFab
-            ? FloatingActionButton.extended(
-                key: const ValueKey('order_baru.fab'),
-                onPressed: () => context.push(Rute.orderBaru),
-                icon: const Icon(Icons.add),
-                label: const Text('Order Baru'),
-              )
-            : null,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: (i) =>
-              shell.goBranch(i, initialLocation: i == shell.currentIndex),
-          destinations: const [
-            NavigationDestination(
-              key: ValueKey('nav.beranda'),
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              key: ValueKey('nav.mesin'),
-              icon: Icon(Icons.local_laundry_service_outlined),
-              selectedIcon: Icon(Icons.local_laundry_service),
-              label: 'Mesin',
-            ),
-            NavigationDestination(
-              key: ValueKey('nav.order'),
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long),
-              label: 'Order',
-            ),
-            NavigationDestination(
-              key: ValueKey('nav.laporan'),
-              icon: Icon(Icons.bar_chart_outlined),
-              selectedIcon: Icon(Icons.bar_chart),
-              label: 'Laporan',
-            ),
-            NavigationDestination(
-              key: ValueKey('nav.lainnya'),
-              icon: Icon(Icons.menu),
-              label: 'Lainnya',
-            ),
-          ],
+      child: PenjagaCatatanVersi(
+        child: Scaffold(
+          body: shell,
+          floatingActionButton: tampilFab
+              ? FloatingActionButton.extended(
+                  key: const ValueKey('order_baru.fab'),
+                  onPressed: () => context.push(Rute.orderBaru),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Order Baru'),
+                )
+              : null,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: (i) =>
+                shell.goBranch(i, initialLocation: i == shell.currentIndex),
+            destinations: const [
+              NavigationDestination(
+                key: ValueKey('nav.beranda'),
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Beranda',
+              ),
+              NavigationDestination(
+                key: ValueKey('nav.mesin'),
+                icon: Icon(Icons.local_laundry_service_outlined),
+                selectedIcon: Icon(Icons.local_laundry_service),
+                label: 'Mesin',
+              ),
+              NavigationDestination(
+                key: ValueKey('nav.order'),
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long),
+                label: 'Order',
+              ),
+              NavigationDestination(
+                key: ValueKey('nav.laporan'),
+                icon: Icon(Icons.bar_chart_outlined),
+                selectedIcon: Icon(Icons.bar_chart),
+                label: 'Laporan',
+              ),
+              NavigationDestination(
+                key: ValueKey('nav.lainnya'),
+                icon: Icon(Icons.menu),
+                label: 'Lainnya',
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// SCR-04 Beranda. Dashboard lengkap menyusul (US-1001, Sprint 6).
+/// SCR-04 Beranda + dashboard hari ini (US-1001). Kartu bisa diketuk untuk
+/// membuka daftar terkait (KP2). ID: `beranda.kartu_<nama>`.
 class BerandaPage extends ConsumerWidget {
   const BerandaPage({super.key});
 
@@ -92,6 +98,9 @@ class BerandaPage extends ConsumerWidget {
     final berisiko = ref.watch(papanMesinProvider).value?.berisiko ?? 0;
     final jumlahOrder = ref.watch(jumlahOrderHariIniProvider).value ?? 0;
     final belumDiambil = ref.watch(belumDiambilProvider).value?.length ?? 0;
+    final r = ref.watch(ringkasanHariIniProvider).value;
+    final siap = ref.watch(siapDiambilProvider).value ?? 0;
+    final ingatBackup = ref.watch(pengingatBackupProvider).value ?? false;
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(p?.namaLaundry ?? 'BeresIn Laundry')),
@@ -104,6 +113,67 @@ class BerandaPage extends ConsumerWidget {
             key: const ValueKey('beranda.jam_hari_ini'),
           ),
           const SizedBox(height: 16),
+          if (ingatBackup)
+            Card(
+              color: t.colorScheme.errorContainer,
+              child: ListTile(
+                key: const ValueKey('beranda.pengingat_backup'),
+                leading: const Icon(Icons.cloud_off_outlined),
+                title: const Text('Backup belum dibagikan > 7 hari'),
+                subtitle: const Text(
+                  'Simpan backup ke Google Drive / WhatsApp',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/backup'),
+              ),
+            ),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 2.1,
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+            children: [
+              KartuAngka(
+                kunci: 'order',
+                label: 'Order masuk',
+                nilai: '$jumlahOrder',
+                onTap: () => context.go('/order'),
+              ),
+              KartuAngka(
+                kunci: 'berat',
+                label: 'Total berat',
+                nilai: formatBerat(r?.beratG ?? 0),
+                onTap: () => context.go('/order'),
+              ),
+              KartuAngka(
+                kunci: 'omzet',
+                label: 'Omzet',
+                nilai: formatRupiah(r?.omzetRp ?? 0),
+                onTap: () => context.go('/laporan'),
+              ),
+              KartuAngka(
+                kunci: 'uang_masuk',
+                label: 'Uang Masuk',
+                nilai: formatRupiah(r?.uangMasukRp ?? 0),
+                onTap: () => context.go('/laporan'),
+              ),
+              KartuAngka(
+                kunci: 'pengeluaran',
+                label: 'Pengeluaran',
+                nilai: formatRupiah(r?.pengeluaranRp ?? 0),
+                onTap: () => context.push('/pengeluaran'),
+              ),
+              KartuAngka(
+                kunci: 'siap_diambil',
+                label: 'Siap diambil',
+                nilai: '$siap',
+                onTap: () => context.go('/order'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           const KartuKapasitasHariIni(),
           if (berisiko > 0)
             Card(
@@ -249,7 +319,8 @@ class LainnyaPage extends StatelessWidget {
             'pengeluaran',
             Icons.payments_outlined,
             'Pengeluaran',
-            info: 'Sprint 6',
+            info: 'Belanja deterjen, listrik, gaji, dll.',
+            rute: '/pengeluaran',
           ),
           menu(
             'printer',
@@ -276,15 +347,80 @@ class LainnyaPage extends StatelessWidget {
             'backup',
             Icons.backup_outlined,
             'Backup & pulihkan',
-            info: 'Sprint 6',
+            info: 'Backup harian, bagikan, pulihkan data',
+            rute: '/backup',
           ),
           menu(
             'lisensi',
             Icons.verified_outlined,
             'Info lisensi',
-            info: 'Sprint 6',
+            info: 'No. Lisensi, ID Perangkat, versi',
+            rute: '/info-lisensi',
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ringkasan keuangan hari ini untuk dashboard (US-1001 KP1).
+final ringkasanHariIniProvider = StreamProvider.autoDispose<RingkasanLaporan>((
+  ref,
+) {
+  final sekarang = ref.watch(clockProvider).now();
+  return ref
+      .watch(laporanRepositoryProvider)
+      .pantauRingkasan(Periode.hariIni(sekarang));
+});
+
+final siapDiambilProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(laporanRepositoryProvider).pantauSiapDiambil(),
+);
+
+/// Kartu angka dashboard; ID `beranda.kartu_<kunci>` & nilai
+/// `beranda.nilai_<kunci>`.
+class KartuAngka extends StatelessWidget {
+  const KartuAngka({
+    super.key,
+    required this.kunci,
+    required this.label,
+    required this.nilai,
+    this.onTap,
+  });
+
+  final String kunci;
+  final String label;
+  final String nilai;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        key: ValueKey('beranda.kartu_$kunci'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(label, style: t.textTheme.labelMedium),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  nilai,
+                  key: ValueKey('beranda.nilai_$kunci'),
+                  style: t.textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

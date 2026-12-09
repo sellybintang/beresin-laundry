@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/kunci_aplikasi.dart';
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../umum/widget_umum.dart';
 import 'pin_pad.dart';
 
@@ -155,6 +156,19 @@ class _BuatPinPageState extends ConsumerState<BuatPinPage> {
                 ),
                 const SizedBox(height: 16),
                 PinPad(key: ValueKey(_tahap), onLengkap: _lengkap),
+                // US-1203 KP2: HP baru (setelah aktivasi) bisa langsung
+                // memulihkan data dari HP lama.
+                if (widget.mode == ModePin.buat &&
+                    !(ref.watch(pengaturanProvider).value?.setupSelesai ??
+                        true)) ...[
+                  const SizedBox(height: 16),
+                  TextButton.icon(
+                    key: const ValueKey('pin.pulihkan'),
+                    onPressed: () => context.push(Rute.pulihkan),
+                    icon: const Icon(Icons.restore),
+                    label: const Text('Pindah dari HP lama? Pulihkan backup'),
+                  ),
+                ],
               ],
             ),
           ),

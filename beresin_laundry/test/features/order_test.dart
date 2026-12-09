@@ -9,7 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'alur_awal_test.dart' show isiPin, ketikPin, layarHp, tunggu;
+import 'alur_awal_test.dart'
+    show isiPin, ketikPin, layarHp, lisensiAktifTes, tunggu;
 
 /// USERFLOW F02 (order baru), F08 (ubah & batal), F15 (master layanan).
 void main() {
@@ -36,6 +37,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          lisensiAktifTes,
           pinHasherProvider.overrideWithValue(PinHasher(iterasi: 10)),
         ],
         child: const BeresinApp(),
@@ -180,9 +182,7 @@ void main() {
     );
     expect(
       tester
-          .widget<FilledButton>(
-            find.byKey(const ValueKey('order_baru.simpan')),
-          )
+          .widget<FilledButton>(find.byKey(const ValueKey('order_baru.simpan')))
           .onPressed,
       isNull,
     );

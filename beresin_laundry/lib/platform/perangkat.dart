@@ -41,6 +41,29 @@ class Perangkat {
   /// US-704 KP2: buka aplikasi telepon dengan nomor terisi.
   Future<bool> telepon(String noHp) async =>
       await _panggil<bool>('telepon', {'no': noHp}) ?? false;
+
+  /// Android ID aplikasi: sumber ID Perangkat (LISENSI bagian 3).
+  Future<String> androidId() async => await _panggil<String>('androidId') ?? '';
+
+  /// Versi APK terpasang, mis. (nama: '1.0.0', kode: 6).
+  Future<({String nama, int kode})> versiAplikasi() async {
+    final m = await _panggil<Map<Object?, Object?>>('versiAplikasi');
+    return (
+      nama: (m?['nama'] as String?) ?? '',
+      kode: (m?['kode'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// SHA-256 sertifikat penanda tangan APK (L-04), `null` bila tak terbaca.
+  Future<String?> sidikSertifikat() => _panggil<String>('sidikSertifikat');
+
+  /// US-101 KP4: buka aplikasi email dengan subjek & isi terisi.
+  Future<bool> kirimEmail(String subjek, String isi) async =>
+      await _panggil<bool>('kirimEmail', {'subjek': subjek, 'isi': isi}) ??
+      false;
+
+  /// Membuka ulang aplikasi dari awal (setelah pulihkan backup).
+  Future<void> mulaiUlang() => _panggil<void>('mulaiUlang');
 }
 
 /// Panduan per merek HP sasaran (P-22).

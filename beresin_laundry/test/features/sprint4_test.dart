@@ -15,7 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'alur_awal_test.dart' show isiPin, ketikPin, layarHp, tunggu;
+import 'alur_awal_test.dart'
+    show isiPin, ketikPin, layarHp, lisensiAktifTes, tunggu;
 
 /// Sprint 4: papan mesin lengkap (US-609 KP1/KP3, US-611 KP2), daftar order
 /// per status (US-701), dan Siap Diambil (US-702).
@@ -89,6 +90,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          lisensiAktifTes,
           pinHasherProvider.overrideWithValue(PinHasher(iterasi: 10)),
           clockProvider.overrideWithValue(jam),
           layananNotifikasiProvider.overrideWithValue(notif),

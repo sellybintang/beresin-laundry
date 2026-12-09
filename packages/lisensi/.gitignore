@@ -1,0 +1,6 @@
+.dart_tool/
+build/
+# Library package: pubspec.lock tidak disimpan.
+pubspec.lock
+# Jangan pernah simpan kunci rahasia lisensi di sini.
+kunci-rahasia*

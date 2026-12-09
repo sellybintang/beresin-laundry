@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/kunci_aplikasi.dart';
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../domain/pin/pin.dart';
 import 'pin_pad.dart';
 
@@ -53,6 +55,18 @@ class _MasukPinPageState extends ConsumerState<MasukPinPage> {
     if (cocok) {
       await repo.resetPinGagal();
       ref.read(kunciAplikasiProvider.notifier).buka();
+      // US-1201 KP1: backup harian saat aplikasi pertama dibuka hari ini.
+      unawaited(
+        ref
+            .read(backupRepositoryProvider)
+            .backupHarianBilaPerlu(pin)
+            .then(
+              (_) {},
+              onError: (Object e) {
+                debugPrint('Backup otomatis gagal: $e');
+              },
+            ),
+      );
       return;
     }
 
@@ -73,25 +87,7 @@ class _MasukPinPageState extends ConsumerState<MasukPinPage> {
     });
   }
 
-  void _lupaPin() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Lupa PIN?'),
-        content: const Text(
-          'PIN bisa dibuat ulang dengan memasukkan No. Lisensi dan Kode '
-          'Aktivasi dari email pembelian. Data Anda tetap utuh.\n\n'
-          'Fitur ini aktif bersama menu lisensi (sedang dikembangkan).',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Mengerti'),
-          ),
-        ],
-      ),
-    );
-  }
+  void _lupaPin() => context.push(Rute.lupaPin);
 
   @override
   Widget build(BuildContext context) {

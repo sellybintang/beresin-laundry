@@ -14,7 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'alur_awal_test.dart' show isiPin, ketikPin, layarHp, tunggu;
+import 'alur_awal_test.dart'
+    show isiPin, ketikPin, layarHp, lisensiAktifTes, tunggu;
 
 /// Tab Mesin versi dasar (P-18), kapasitas di Beranda (US-613), pratinjau
 /// antrian di Order Baru (US-607).
@@ -82,6 +83,7 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            lisensiAktifTes,
             pinHasherProvider.overrideWithValue(PinHasher(iterasi: 10)),
             clockProvider.overrideWithValue(jam),
           ],
