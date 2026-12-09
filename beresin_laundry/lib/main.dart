@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'data/db/koneksi.dart';
+import 'platform/logo.dart';
 import 'platform/notifikasi_hp.dart';
 import 'platform/penyimpan_kunci.dart';
 
@@ -16,6 +17,7 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(db),
         layananNotifikasiProvider.overrideWithValue(notifikasi),
+        pemuatLogoProvider.overrideWithValue(LogoUsaha.keRaster),
       ],
       child: const BeresinApp(),
     ),

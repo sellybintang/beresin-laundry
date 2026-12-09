@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/db/app_database.dart';
 import '../domain/harga/harga_order.dart';
+import '../features/ambil/ambil_pages.dart';
 import '../features/master/master_pages.dart';
 import '../features/mesin/mesin_pages.dart';
+import '../features/nota/nota_pages.dart';
 import '../features/order/order_editor_page.dart';
 import '../features/order/order_pages.dart';
 import '../features/pelanggan/pelanggan_pages.dart';
@@ -13,6 +15,7 @@ import '../features/pengaturan/notifikasi_page.dart';
 import '../features/pengaturan/pengaturan_pages.dart';
 import '../features/pin/buat_pin_page.dart';
 import '../features/pin/masuk_pin_page.dart';
+import '../features/printer/printer_page.dart';
 import '../features/setup/wizard_page.dart';
 import '../features/shell/shell_page.dart';
 import 'kunci_aplikasi.dart';
@@ -82,8 +85,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, s) =>
                 OrderEditorPage(pesananId: s.pathParameters['id']),
           ),
+          GoRoute(
+            path: 'ambil',
+            builder: (_, s) => AmbilPage(id: s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'nota',
+            builder: (_, s) => NotaPage(id: s.pathParameters['id']!),
+          ),
         ],
       ),
+      GoRoute(
+        path: '/belum-diambil',
+        builder: (_, _) => const BelumDiambilPage(),
+      ),
+      GoRoute(path: '/piutang', builder: (_, _) => const PiutangPage()),
+      GoRoute(path: '/printer', builder: (_, _) => const PrinterPage()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => ShellPage(shell: shell),
         branches: [

@@ -5,6 +5,7 @@ import '../../domain/kalender/aturan_jam_tutup.dart';
 import '../../domain/kalender/jam_buka.dart';
 import '../../domain/kalender/kalender_operasional.dart';
 import '../../domain/nota/format_nota.dart';
+import '../../domain/nota/isi_nota.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
 import '../db/app_database.dart';
 import 'antrian_repository.dart';
@@ -74,6 +75,10 @@ class PengaturanRepository {
       final galatPrefix = FormatNota.validasiPrefix(prefixNota);
       if (galatPrefix != null) throw GalatValidasi(galatPrefix);
     }
+    // P-25: teks sama dengan S&K bawaan disimpan sebagai null (bawaan,
+    // ikut batas hari); teks kosong = owner sengaja tanpa S&K.
+    final batas = (await ambilPengaturan()).batasTindakLanjutHari;
+    final sk = catatanKakiNota?.trim();
     await _ubahPengaturan(
       PengaturanCompanion(
         namaLaundry: Value(namaLaundry.trim()),
@@ -83,13 +88,19 @@ class PengaturanRepository {
               ? null
               : AturanPengaturan.normalisasiNoHp(noHp!),
         ),
-        catatanKakiNota: Value(_kosongJadiNull(catatanKakiNota)),
+        catatanKakiNota: sk == null
+            ? const Value.absent()
+            : Value(sk == SyaratNota.bawaan(batas) ? null : sk),
         prefixNota: prefixNota == null
             ? const Value.absent()
             : Value(FormatNota.normalisasiPrefix(prefixNota)),
       ),
     );
   }
+
+  /// US-203 KP1: logo usaha (path file PNG di folder aplikasi) atau null.
+  Future<void> simpanLogo(String? path) =>
+      _ubahPengaturan(PengaturanCompanion(logoPath: Value(path)));
 
   // --------------------------------------------- US-204 jam & hari libur
 

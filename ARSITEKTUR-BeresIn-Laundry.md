@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [PRD](PRD-BeresIn-Laundry.md) v0.3 · [SPEC-Antrian](SPEC-Antrian-BeresIn-Laundry.md) v0.2 · [BRD](BRD-BeresIn-Laundry.md) v0.8 |
 | Paket WBS | 2.4 Arsitektur aplikasi · 2.5 Model data |
-| Versi | 0.6 (disetujui di Milestone M1; diperbarui hasil Sprint 4) |
+| Versi | 0.7 (disetujui di Milestone M1; diperbarui hasil Sprint 5) |
 | Tanggal | 6 Desember 2026 |
 
 Bagian A menjelaskan **bagaimana aplikasi dibangun**, bagian B menjelaskan **data apa yang disimpan**. Pilihan teknologi yang dicatat sebagai *kandidat* akan dikunci lewat uji coba singkat (spike) di sprint yang disebut.
@@ -35,11 +35,11 @@ Bagian A menjelaskan **bagaimana aplikasi dibangun**, bagian B menjelaskan **dat
 | Database lokal | SQLite via **Drift** | Dipilih | Query bertipe, migrasi terkelola, stream untuk UI reaktif |
 | Enkripsi database | **SQLite3MultipleCiphers** (biner bawaan `package:sqlite3`, `source: sqlite3mc`) | Dipilih — spike Sprint 1 (ADR-09) | NFR-05 |
 | Penyimpanan kunci | Android Keystore (flutter_secure_storage) | Dipilih | Kunci database acak, tidak diturunkan dari PIN |
-| Notifikasi terjadwal | flutter_local_notifications (alarm tepat + jadwal ulang setelah restart) | Kandidat — spike Sprint 4 | US-611, TC-25 |
-| Printer Bluetooth ESC/POS | Library pembuat perintah ESC/POS + library koneksi Bluetooth klasik | Kandidat — spike Sprint 5 | Diuji ke 3–5 merek printer (WBS 8.4) |
+| Notifikasi terjadwal | flutter_local_notifications (alarm tepat + jadwal ulang setelah restart) | Dipilih — Sprint 4 (ADR-11) | US-611, TC-25 |
+| Printer Bluetooth ESC/POS | Perintah ESC/POS disusun **Dart murni** (`lib/domain/nota/escpos.dart`) + koneksi Bluetooth klasik (SPP) lewat kanal native `id.beresin.laundry/printer` (ADR-12) | Dipilih — Sprint 5 | Diuji ke 3–5 merek printer (WBS 8.4) |
 | Foto | Kamera + kompresi gambar | Kandidat — Fase 4 | Maks. 3 foto, ±200 KB (P-05) |
 | Ekspor | Pembuat .xlsx dan PDF | Kandidat — Fase 4 | US-1006 |
-| Bagikan & pilih file | share_plus, file_picker | Dipilih | Backup & ekspor |
+| Bagikan & pilih file | share_plus (Sprint 5: bagikan gambar nota, P-26), image_picker (Sprint 5: logo nota), file_picker (Sprint 6) | Dipilih | Backup & ekspor; tanpa izin internet |
 | Kriptografi lisensi | Tanda tangan digital Ed25519 (verifikasi di aplikasi) | Dipilih, detail di WBS 2.7 | Kunci rahasia hanya di aplikasi **BeresIn Penerbit** (HP owner) |
 | Tes | flutter_test, integration_test, + script testing owner | Dipilih | Bentuk script owner perlu diketahui (A-01) |
 
@@ -176,7 +176,7 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 | `USE_EXACT_ALARM` (Android 13+, otomatis) / `SCHEDULE_EXACT_ALARM` (Android 12 ke bawah) | Notifikasi tepat menit (US-611 KP1, ±1 menit) | Otomatis |
 | `RECEIVE_BOOT_COMPLETED` | Menjadwal ulang notifikasi setelah HP restart | Otomatis |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Dialog "izinkan berjalan di latar belakang" agar notifikasi tidak ditahan penghemat baterai (P-22) | Saat owner menekan "Matikan penghemat baterai" |
-| `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android 12+), izin Bluetooth lama (Android 8–11) | Printer | Saat menyambungkan printer |
+| `BLUETOOTH_CONNECT` (Android 12+), `BLUETOOTH` / `BLUETOOTH_ADMIN` (Android 8–11). **Tanpa** `BLUETOOTH_SCAN` / lokasi: hanya printer yang sudah dipasangkan di Pengaturan Bluetooth HP | Printer (US-1101) | Saat membuka Lainnya › Printer |
 | Kamera | Foto cucian | Saat pertama memotret (Fase 4) |
 | ~~`INTERNET`~~ | **Tidak dipakai** di APK rilis | — |
 
@@ -212,6 +212,7 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 | ADR-09 | Enkripsi memakai **SQLite3MultipleCiphers** (spike Sprint 1, 7 Des 2026) | Biner resmi `package:sqlite3` (terverifikasi sha256), tanpa OpenSSL & tanpa kompilasi NDK; aplikasi menolak jalan bila library enkripsi tidak termuat, sehingga data tidak pernah tersimpan polos. Teruji: file tidak terbaca tanpa kunci, kunci salah ditolak | SQLCipher (butuh OpenSSL, APK lebih besar) |
 | ADR-10 | **Backup otomatis Android dimatikan** (`allowBackup=false`, aturan ekstraksi data) | Kunci di Keystore tidak ikut dicadangkan, jadi salinan otomatis tidak bisa dibuka; backup resmi lewat fitur Backup & Pulihkan (A5.4) | Membiarkan backup otomatis Google |
 | ADR-11 | **Notifikasi mesin = notifikasi lokal terjadwal** (`flutter_local_notifications`, AlarmManager tepat waktu) yang **diselaraskan** dengan papan mesin: daftar notifikasi yang seharusnya ada disusun Dart murni (`RencanaNotifikasi`, diuji TC-25), lalu dibandingkan dengan yang terjadwal di HP (yang kurang dijadwalkan, yang tidak perlu dibatalkan). Id notifikasi = hash stabil dari kunci (`selesai|<siklus>`) | Tetap muncul saat aplikasi ditutup, tanpa internet, dan setelah restart; tidak perlu layanan latar belakang yang boros baterai; penyelarasan membuat notifikasi tidak dobel | Foreground service / WorkManager berkala |
+| ADR-12 | **Printer: ESC/POS Dart murni + kanal native SPP**, hanya printer yang sudah dipasangkan (paired). Isi nota disusun sebagai baris abstrak (`isi_nota.dart`) lalu dipakai bersama oleh pencetak ESC/POS dan tampilan gambar nota (bagikan, P-26); logo dicetak sebagai gambar 1 bit (`GS v 0`) | Isi nota diuji otomatis tanpa printer; satu sumber untuk cetak & gambar; tanpa izin lokasi/scan; tanpa library pihak ketiga yang mungkin membawa izin internet | Library printer pihak ketiga; cetak seluruh nota sebagai gambar (lambat di printer murah) |
 
 ---
 
@@ -580,3 +581,4 @@ Diisi saat setup awal: 3 kelas kecepatan (BRD 8.2.1), satuan hitung (pcs, pasang
 | 0.4 | 8 Des 2026 | Sprint 2: skema v2 (23 tabel) — tabel `layanan_biaya_kelas` (P-16), kolom diskon di `pesanan`, kolom snapshot biaya/berat + urutan di `item_pesanan`, `per_kg` digabung ke `nominal`; langkah migrasi v1→v2 (B8); ubah order menulis ulang item + jejak di riwayat |
 | 0.5 | 9 Des 2026 | Sprint 3: mesin antrian Dart murni di `lib/domain/antrian/` (`PenjadwalAntrian`) + `AntrianRepository` (hitung ulang dalam satu transaksi, setiap kejadian pemicu & tiap 5 menit). Format `siklus.isi` memakai `layanan_id`; aturan penulisan ulang siklus `rencana`. Tanpa perubahan skema (tetap v2) |
 | 0.6 | 9 Des 2026 | Sprint 4: ADR-11 notifikasi lokal terjadwal yang diselaraskan dengan papan mesin; izin Android A7 diperbarui (alarm tepat, pengecualian baterai); kanal `id.beresin.laundry/perangkat` di `MainActivity` untuk panduan baterai; riwayat order tetap append-only (urungkan Siap Diambil dicatat sebagai baris baru, perubahan status order tercatat). compileSdk 37 (syarat plugin notifikasi; minSdk 26 & targetSdk tetap). Tanpa perubahan skema (tetap v2) |
+| 0.7 | 9 Des 2026 | Sprint 5: ADR-12 printer ESC/POS Dart murni + kanal native SPP (`PrinterBluetooth.kt`); A2 stack printer, share_plus & image_picker dipilih; A7 izin Bluetooth tanpa scan/lokasi; pembayaran tidak pernah dihapus (batal = `dibatalkan_pada` + alasan), pengembalian dana = baris `pengembalian`; no. antrian di nota terima diambil dari riwayat `dibuat`; S&K `catatan_kaki_nota` null = teks bawaan (P-25). Build: `kotlin.incremental=false` dan lint rilis Android dimatikan (plugin image_picker membuat lint mogok di JDK 17). Tanpa perubahan skema (tetap v2) |

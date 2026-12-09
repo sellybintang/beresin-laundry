@@ -13,6 +13,12 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    // Lint Android (bukan pemeriksa kode Dart) mogok saat menganalisis
+    // plugin image_picker di JDK 17; tidak memengaruhi isi APK.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     compileOptions {
         // flutter_local_notifications butuh desugaring (java.time di API 26).
         isCoreLibraryDesugaringEnabled = true

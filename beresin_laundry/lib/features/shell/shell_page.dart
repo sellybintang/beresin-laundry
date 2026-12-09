@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../ambil/ambil_pages.dart' show belumDiambilProvider;
 import '../mesin/mesin_pages.dart';
 import '../pengaturan/pengaturan_pages.dart';
 import '../umum/widget_umum.dart';
@@ -90,6 +91,7 @@ class BerandaPage extends ConsumerWidget {
     final jam = ref.watch(jamOperasionalProvider).value;
     final berisiko = ref.watch(papanMesinProvider).value?.berisiko ?? 0;
     final jumlahOrder = ref.watch(jumlahOrderHariIniProvider).value ?? 0;
+    final belumDiambil = ref.watch(belumDiambilProvider).value?.length ?? 0;
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(p?.namaLaundry ?? 'BeresIn Laundry')),
@@ -115,6 +117,20 @@ class BerandaPage extends ConsumerWidget {
                 subtitle: const Text('Lihat di tab Mesin'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go('/mesin'),
+              ),
+            ),
+          if (belumDiambil > 0)
+            Card(
+              child: ListTile(
+                key: const ValueKey('beranda.belum_diambil'),
+                leading: const Icon(
+                  Icons.inventory_outlined,
+                  color: Color(0xFFC62828),
+                ),
+                title: Text('$belumDiambil cucian belum diambil'),
+                subtitle: const Text('Lewat batas hari, perlu dihubungi'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/belum-diambil'),
               ),
             ),
           Card(
@@ -199,7 +215,11 @@ class LainnyaPage extends StatelessWidget {
           : Text(rute == null ? 'Hadir di $info' : info),
       enabled: rute != null,
       trailing: rute == null ? null : const Icon(Icons.chevron_right),
-      onTap: rute == null ? null : () => context.go(rute),
+      onTap: rute == null
+          ? null
+          : () => rute.startsWith('/lainnya')
+                ? context.go(rute)
+                : context.push(rute),
     );
 
     return Scaffold(
@@ -231,7 +251,27 @@ class LainnyaPage extends StatelessWidget {
             'Pengeluaran',
             info: 'Sprint 6',
           ),
-          menu('printer', Icons.print_outlined, 'Printer', info: 'Sprint 5'),
+          menu(
+            'printer',
+            Icons.print_outlined,
+            'Printer',
+            info: 'Printer thermal Bluetooth 58/80 mm',
+            rute: '/printer',
+          ),
+          menu(
+            'piutang',
+            Icons.account_balance_wallet_outlined,
+            'Piutang',
+            info: 'Order yang belum lunas',
+            rute: '/piutang',
+          ),
+          menu(
+            'belum_diambil',
+            Icons.inventory_outlined,
+            'Cucian belum diambil',
+            info: 'Penanda H+7 / H+30 & tindak lanjut',
+            rute: '/belum-diambil',
+          ),
           menu(
             'backup',
             Icons.backup_outlined,

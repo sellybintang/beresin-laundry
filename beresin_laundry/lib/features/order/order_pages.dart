@@ -8,9 +8,13 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repository/pesanan_repository.dart';
+import '../../domain/bayar/aturan_bayar.dart';
 import '../../domain/order/tenggat.dart';
+import '../../domain/order/tidak_diambil.dart';
+import '../bayar/form_bayar.dart';
 import '../mesin/mesin_pages.dart';
 import '../umum/widget_umum.dart';
+import 'detail_bagian.dart';
 import 'order_editor_page.dart';
 
 /// Tab di daftar order (US-701 KP1). "Semua" ditambahkan agar pencarian
@@ -31,10 +35,10 @@ enum TabOrder {
 }
 
 final _daftarProvider = StreamProvider.autoDispose
-    .family<List<PesananRow>, ({String q, TabOrder tab})>(
+    .family<List<OrderRingkas>, ({String q, TabOrder tab})>(
       (ref, a) => ref
           .watch(pesananRepositoryProvider)
-          .pantauDaftar(a.q, status: a.tab.status),
+          .pantauDaftarRingkas(a.q, status: a.tab.status),
     );
 
 final pesananDetailProvider = StreamProvider.autoDispose
@@ -64,6 +68,20 @@ class _DaftarOrderPageState extends ConsumerState<DaftarOrderPage> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Order'),
+          actions: [
+            IconButton(
+              key: const ValueKey('order.belum_diambil'),
+              tooltip: 'Cucian belum diambil',
+              icon: const Icon(Icons.inventory_outlined),
+              onPressed: () => context.push('/belum-diambil'),
+            ),
+            IconButton(
+              key: const ValueKey('order.piutang'),
+              tooltip: 'Piutang',
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              onPressed: () => context.push('/piutang'),
+            ),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -124,7 +142,10 @@ class _DaftarTab extends ConsumerWidget {
             )
           : ListView(
               padding: const EdgeInsets.only(bottom: 88),
-              children: [for (final o in d) OrderTile(pesanan: o)],
+              children: [
+                for (final o in d)
+                  OrderTile(pesanan: o.pesanan, statusBayar: o.statusBayar),
+              ],
             ),
     );
   }
@@ -158,8 +179,11 @@ Future<void> tandaiSiapDiambil(
 }
 
 class OrderTile extends ConsumerWidget {
-  const OrderTile({super.key, required this.pesanan});
+  const OrderTile({super.key, required this.pesanan, this.statusBayar});
   final PesananRow pesanan;
+
+  /// US-701 KP1: Lunas / DP / Belum bayar (tidak tampil untuk order batal).
+  final StatusBayar? statusBayar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,6 +210,16 @@ class OrderTile extends ConsumerWidget {
               '${o.kelasNamaSnapshot} · ${StatusPesanan.label(o.status)} · '
               'estimasi ${formatWaktuRingkas(_waktu(o.estimasiNotaPada))}',
           children: [
+            if (statusBayar != null && !batal)
+              TextSpan(
+                text: ' · ${statusBayar!.label}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: statusBayar == StatusBayar.lunas
+                      ? const Color(0xFF2E7D32)
+                      : const Color(0xFF6D4C41),
+                ),
+              ),
             for (final p in penanda)
               TextSpan(
                 text: ' · ${p.label}',
@@ -237,6 +271,16 @@ class DetailOrderPage extends ConsumerWidget {
     final o = d.pesanan;
     final t = Theme.of(context);
     final bisaUbah = StatusPesanan.bisaDiubah(o.status);
+    final p = ref.watch(pengaturanProvider).value;
+    final penandaAmbil = p == null
+        ? null
+        : AturanTidakDiambil.penanda(
+            siapDiambil: o.status == StatusPesanan.siapDiambil,
+            estimasiNota: _waktu(o.estimasiNotaPada),
+            sekarang: ref.watch(clockProvider).now(),
+            batasBelum: p.batasBelumDiambilHari,
+            batasTindakLanjut: p.batasTindakLanjutHari,
+          );
     Widget baris(String a, String b, {TextStyle? gaya, Key? key}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -251,13 +295,27 @@ class DetailOrderPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(o.noNota),
         actions: [
-          if (bisaUbah)
-            PopupMenuButton<String>(
-              key: const ValueKey('detail_order.menu'),
-              onSelected: (v) => v == 'ubah'
-                  ? context.push('/pesanan/${o.id}/ubah')
-                  : _batalkan(context, ref, o),
-              itemBuilder: (_) => const [
+          PopupMenuButton<String>(
+            key: const ValueKey('detail_order.menu'),
+            onSelected: (v) => switch (v) {
+              'ubah' => context.push('/pesanan/${o.id}/ubah'),
+              'nota' => context.push('/pesanan/${o.id}/nota'),
+              'ambil' => context.push('/pesanan/${o.id}/ambil'),
+              _ => _batalkan(context, ref, o, d.dibayarRp),
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                key: ValueKey('detail_order.nota'),
+                value: 'nota',
+                child: Text('Nota, cetak ulang & bagikan'),
+              ),
+              if (bisaUbah && o.status != StatusPesanan.siapDiambil)
+                const PopupMenuItem(
+                  key: ValueKey('detail_order.ambil_awal'),
+                  value: 'ambil',
+                  child: Text('Diambil sekarang'),
+                ),
+              if (bisaUbah) ...const [
                 PopupMenuItem(
                   key: ValueKey('detail_order.ubah'),
                   value: 'ubah',
@@ -269,7 +327,8 @@ class DetailOrderPage extends ConsumerWidget {
                   child: Text('Batalkan order'),
                 ),
               ],
-            ),
+            ],
+          ),
         ],
       ),
       body: ListView(
@@ -283,6 +342,12 @@ class DetailOrderPage extends ConsumerWidget {
                 label: Text(StatusPesanan.label(o.status)),
               ),
               Chip(label: Text(o.kelasNamaSnapshot)),
+              if (penandaAmbil != null)
+                Chip(
+                  key: const ValueKey('detail_order.penanda_ambil'),
+                  label: Text(penandaAmbil.label),
+                  backgroundColor: const Color(0xFFFFEBEE),
+                ),
               for (final p in AturanTenggat.penanda(
                 status: o.status,
                 estimasiNota: _waktu(o.estimasiNotaPada),
@@ -334,6 +399,26 @@ class DetailOrderPage extends ConsumerWidget {
               key: const ValueKey('detail_order.estimasi'),
             ),
           ),
+          if (o.status == StatusPesanan.siapDiambil)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton.icon(
+                key: const ValueKey('detail_order.ambil'),
+                icon: const Icon(Icons.shopping_bag_outlined),
+                label: Text(
+                  d.sisaRp > 0
+                      ? 'Ambil & lunasi ${formatRupiah(d.sisaRp)}'
+                      : 'Ambil',
+                ),
+                onPressed: () => context.push('/pesanan/${o.id}/ambil'),
+              ),
+            ),
+          if (o.status == StatusPesanan.selesai && o.diambilPada != null)
+            Text(
+              'Diambil ${formatTanggalWaktu(_waktu(o.diambilPada!))}'
+              '${o.namaPengambil == null ? '' : ' oleh ${o.namaPengambil}'}',
+              key: const ValueKey('detail_order.diambil'),
+            ),
           if (o.status == StatusPesanan.diproses)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -371,6 +456,9 @@ class DetailOrderPage extends ConsumerWidget {
               gaya: d.sisaRp > 0 ? TextStyle(color: t.colorScheme.error) : null,
             ),
           ],
+          BagianPembayaran(detail: d),
+          if (o.status == StatusPesanan.siapDiambil)
+            BagianTindakLanjut(pesanan: o),
           if (d.kondisi.isNotEmpty ||
               o.catatanKondisi != null ||
               o.jumlahPotong != null) ...[
@@ -409,6 +497,12 @@ class DetailOrderPage extends ConsumerWidget {
     'status' => 'Status berubah',
     'kunci_mesin' => 'Kunci mesin',
     'antrian_manual' => 'Antrian diatur',
+    'bayar' => 'Pembayaran',
+    'bayar_batal' => 'Pembayaran dibatalkan',
+    'pengembalian' => 'Pengembalian dana',
+    'diambil' => 'Diambil',
+    'tindak_lanjut' => 'Tindak lanjut',
+    'cetak' => 'Nota',
     _ => j,
   };
 
@@ -420,15 +514,28 @@ class DetailOrderPage extends ConsumerWidget {
         '${StatusPesanan.label(r.sebelum!)} → ${StatusPesanan.label(r.sesudah!)}'
       else if (r.sesudah != null && !r.sesudah!.startsWith('{'))
         r.sesudah!,
+      ?_ringkasBayar(r),
       if (r.alasan != null) 'Alasan: ${r.alasan}',
       ?_ringkasTotal(r),
     ];
     return baris.isEmpty ? null : baris.join('\n');
   }
 
+  static String? _ringkasBayar(RiwayatPesananRow r) {
+    if ((r.jenis != 'bayar' && r.jenis != 'pengembalian') ||
+        r.sesudah == null) {
+      return null;
+    }
+    final v = jsonDecode(r.sesudah!);
+    if (v is! Map) return null;
+    return '${JenisBayar.label('${v['jenis']}')} '
+        '${MetodeBayar.dariKode('${v['metode']}').label} '
+        '${formatRupiah(v['nominal'] as int? ?? 0)}';
+  }
+
   static String? _ringkasTotal(RiwayatPesananRow r) {
     int? total(String? json) {
-      if (json == null) return null;
+      if (json == null || !json.startsWith('{')) return null;
       final v = jsonDecode(json);
       return v is Map && v['total'] is int ? v['total'] as int : null;
     }
@@ -446,7 +553,30 @@ class DetailOrderPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     PesananRow o,
+    int dibayarRp,
   ) async {
+    if (dibayarRp > 0) {
+      // P-23: catat uang yang dikembalikan (boleh Rp 0).
+      final k = await dialogBatalDibayar(
+        context,
+        noNota: o.noNota,
+        dibayarRp: dibayarRp,
+      );
+      if (k == null || !context.mounted) return;
+      await jalankanAksi(
+        context,
+        () => ref
+            .read(pesananRepositoryProvider)
+            .batalkan(
+              o.id,
+              k.alasan,
+              pengembalianRp: k.nominalRp,
+              metodeKembali: k.metode,
+            ),
+        pesanBerhasil: 'Order ${o.noNota} dibatalkan',
+      );
+      return;
+    }
     final alasan = await mintaAlasan(
       context,
       judul: 'Batalkan order ${o.noNota}?',

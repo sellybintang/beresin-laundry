@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/repository/master_repository.dart';
 import '../../domain/kalender/jam_buka.dart';
+import '../../domain/nota/isi_nota.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
 import '../master/dialog_master.dart';
 import '../pengaturan/editor_jam_operasional.dart';
@@ -138,7 +139,9 @@ class _LangkahProfilState extends ConsumerState<_LangkahProfil> {
     _nama = TextEditingController(text: p.namaLaundry);
     _alamat = TextEditingController(text: p.alamat ?? '');
     _noHp = TextEditingController(text: p.noHp ?? '');
-    _catatan = TextEditingController(text: p.catatanKakiNota ?? '');
+    _catatan = TextEditingController(
+      text: SyaratNota.berlaku(p.catatanKakiNota, p.batasTindakLanjutHari),
+    );
   }
 
   @override
@@ -208,7 +211,9 @@ class _LangkahProfilState extends ConsumerState<_LangkahProfil> {
             maxLines: 3,
             decoration: const InputDecoration(
               labelText: 'Catatan kaki nota (syarat & ketentuan)',
-              hintText: 'Mis. Cucian yang tidak diambil 30 hari di luar tanggung jawab kami',
+              helperText:
+                  'Sudah terisi teks bawaan; boleh diubah atau dikosongkan',
+              helperMaxLines: 2,
             ),
           ),
         ],

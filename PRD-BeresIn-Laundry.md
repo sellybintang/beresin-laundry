@@ -4,7 +4,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen acuan | [BRD-BeresIn-Laundry.md](BRD-BeresIn-Laundry.md) v0.7 · [WBS-Project-Plan-BeresIn-Laundry.md](WBS-Project-Plan-BeresIn-Laundry.md) v0.1 |
-| Versi | 0.11 (9 Des 2026) |
+| Versi | 0.12 (9 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Paket WBS | 2.1 PRD & user story |
 | Platform | Android 8.0+, Flutter, full offline, 1 pengguna (owner) |
@@ -484,6 +484,10 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | P-20 | Bunyi notifikasi mesin selesai (US-611)? *(disetujui 9 Des 2026)* | **Notifikasi biasa**: bunyi notifikasi bawaan HP + getar, sekali bunyi (bisa diganti owner di Pengaturan HP). Pengingat muncul lagi 10 menit kemudian bila belum ditekan Selesai |
 | P-21 | Kapan order dianggap "mendekati tenggat" (BR-PRC-03, US-701 KP1)? *(disetujui 9 Des 2026)* | Sisa waktu **≤ 2 jam** sebelum estimasi di nota → *Mendekati tenggat*; lewat estimasi tetapi belum Siap Diambil → *Terlambat*. *Berisiko Terlambat* (US-608) tetap ada |
 | P-22 | Panduan penghemat baterai di wizard untuk merek HP apa? *(disetujui 9 Des 2026)* | **Semua merek HP Android sasaran jual**: panduan khusus Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Infinix/Tecno/itel, Huawei/Honor, dan panduan umum untuk merek lain; merek dikenali otomatis |
+| P-23 | Order yang sudah dibayar dibatalkan: bagaimana uangnya dicatat (US-506, F08)? *(disetujui 9 Des 2026)* | **Owner mengisi nominal "Uang dikembalikan"**: terisi otomatis sebesar yang sudah dibayar, boleh diubah sampai Rp 0 (mis. dipotong biaya), dengan metode bayar dan alasan. Dicatat sebagai pengembalian dana; Uang Masuk berkurang sebesar yang dikembalikan |
+| P-24 | Aturan DP (US-801)? *(disetujui 9 Des 2026)* | **Bebas**: lebih dari Rp 0 dan kurang dari total. Sisanya piutang yang wajib lunas saat diambil (RB-10) |
+| P-25 | S&K di bagian bawah nota (US-203, US-1102)? *(disetujui 9 Des 2026)* | **Teks bawaan** dan bisa diubah owner di Profil usaha: "Cucian yang tidak diambil lebih dari {N} hari di luar tanggung jawab kami. Kerusakan/luntur akibat sifat bahan bukan tanggung jawab laundry. Komplain maks. 1x24 jam setelah diambil, dengan menunjukkan nota." {N} mengikuti batas Perlu Tindak Lanjut. Dikosongkan = nota tanpa S&K |
+| P-26 | Nota bisa dibagikan sebagai gambar (BR-PRT-06)? *(disetujui 9 Des 2026)* | **Ya, ikut Sprint 5**: tombol Bagikan di layar Nota membuat gambar nota (sama dengan hasil cetak) lalu membuka menu Bagikan HP (mis. WhatsApp). Aplikasi tetap tanpa izin internet |
 
 ### Pertanyaan Terbuka
 
@@ -499,7 +503,7 @@ Belum ada.
 | 2 | 28 Des 2026 – 1 Jan 2027 | US-301..303, 305, 401..403, 501, 502, 504..506 |
 | 3 | 4–8 Jan 2027 | US-304, 601..608 (termasuk 607 KP3), 613 (KP1–KP2, P-19), versi dasar 609 & 610 (P-18) |
 | 4 | 11–15 Jan 2027 | US-609..612, 614, 701..703 (status bayar di daftar order US-701 KP1 ikut Sprint 5 bersama pembayaran) |
-| 5 | 18–22 Jan 2027 | US-704, 801..805, 1101..1105 |
+| 5 | 18–22 Jan 2027 | US-704, 801..805, 1101..1105, sisa US-701 KP1 (status bayar), US-203 KP1 (logo), BR-PRT-06 (bagikan nota, P-26) |
 | 6 | 25–29 Jan 2027 | US-101..105, 901, 1001..1004, 1201..1203 |
 | Fase 4 | Mar – Apr 2027 | US-503, 1005, 1006, sisa KP prioritas S |
 
@@ -541,3 +545,4 @@ Belum ada.
 | 0.9 | 8 Des 2026 | Sprint 2: P-16 biaya kelas per layanan per kelas (persen / nominal per satuan) dan P-17 diskon sesudah biaya kelas disetujui owner; US-303 KP1/KP5 dan US-501 KP3–KP4 disesuaikan |
 | 0.10 | 9 Des 2026 | Sprint 3: P-18 versi dasar tombol Mulai/Selesai & status mesin ditarik ke Sprint 3; P-19 estimasi manual (US-607 KP3) dan kapasitas 7 hari (US-613 KP2) ikut Sprint 3; pemetaan sprint disesuaikan |
 | 0.11 | 9 Des 2026 | Sprint 4: P-20 bunyi notifikasi biasa, P-21 penanda Mendekati tenggat 2 jam & Terlambat, P-22 panduan penghemat baterai semua merek sasaran; status bayar di daftar order (US-701 KP1) menyusul Sprint 5 |
+| 0.12 | 9 Des 2026 | Sprint 5: P-23 pengembalian dana saat batal (nominal diisi owner), P-24 DP bebas, P-25 S&K bawaan yang bisa diubah, P-26 bagikan nota sebagai gambar ikut Sprint 5; logo nota (US-203 KP1) & status bayar di daftar order (US-701 KP1) selesai di Sprint 5 |

@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db/app_database.dart';
 import '../data/repository/antrian_repository.dart';
 import '../data/repository/master_repository.dart';
+import '../data/repository/nota_repository.dart';
 import '../data/repository/notifikasi_repository.dart';
 import '../data/repository/pelanggan_repository.dart';
+import '../data/repository/pembayaran_repository.dart';
 import '../data/repository/pengaturan_repository.dart';
 import '../data/repository/pesanan_repository.dart';
 import '../domain/kalender/jam_buka.dart';
 import '../domain/pin/pin.dart';
 import '../platform/notifikasi_hp.dart';
 import '../platform/perangkat.dart';
+import '../platform/printer_bluetooth.dart';
 
 /// Jam yang dipakai seluruh aplikasi (ARSITEKTUR A1 "waktu bisa disuntik").
 final clockProvider = Provider<Clock>((ref) => const Clock());
@@ -119,3 +122,28 @@ final notifikasiRepositoryProvider = Provider<NotifikasiRepository>(
 );
 
 final perangkatProvider = Provider<Perangkat>((ref) => const Perangkat());
+
+final pembayaranRepositoryProvider = Provider<PembayaranRepository>(
+  (ref) => PembayaranRepository(ref.watch(databaseProvider)),
+);
+
+/// Printer thermal Bluetooth (US-1101). Bawaan: kanal Android; di tes
+/// di-override dengan [PrinterTiruan].
+final layananPrinterProvider = Provider<LayananPrinter>(
+  (ref) => const PrinterAndroid(),
+);
+
+/// Pemuat logo untuk dicetak (butuh Flutter); `null` di tes.
+final pemuatLogoProvider = Provider<PemuatLogo?>((ref) => null);
+
+final notaRepositoryProvider = Provider<NotaRepository>(
+  (ref) => NotaRepository(
+    ref.watch(databaseProvider),
+    ref.watch(layananPrinterProvider),
+    muatLogo: ref.watch(pemuatLogoProvider),
+  ),
+);
+
+final printerProvider = StreamProvider<PrinterRow?>(
+  (ref) => ref.watch(notaRepositoryProvider).pantauPrinter(),
+);

@@ -8,9 +8,9 @@ class Perangkat {
 
   static const _kanal = MethodChannel('id.beresin.laundry/perangkat');
 
-  Future<T?> _panggil<T>(String metode) async {
+  Future<T?> _panggil<T>(String metode, [Object? argumen]) async {
     try {
-      return await _kanal.invokeMethod<T>(metode);
+      return await _kanal.invokeMethod<T>(metode, argumen);
     } on MissingPluginException {
       return null;
     } on PlatformException {
@@ -37,6 +37,10 @@ class Perangkat {
   /// tidak punya halaman tersebut (lalu dibuka Info aplikasi).
   Future<bool> bukaMulaiOtomatis() async =>
       await _panggil<bool>('bukaMulaiOtomatis') ?? false;
+
+  /// US-704 KP2: buka aplikasi telepon dengan nomor terisi.
+  Future<bool> telepon(String noHp) async =>
+      await _panggil<bool>('telepon', {'no': noHp}) ?? false;
 }
 
 /// Panduan per merek HP sasaran (P-22).

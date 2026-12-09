@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +10,9 @@ import '../../data/db/app_database.dart';
 import '../../domain/kalender/aturan_jam_tutup.dart';
 import '../../domain/kalender/jam_buka.dart';
 import '../../domain/nota/format_nota.dart';
+import '../../domain/nota/isi_nota.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
+import '../../platform/logo.dart';
 import '../umum/widget_umum.dart';
 import 'editor_jam_operasional.dart';
 
@@ -142,7 +146,9 @@ class _ProfilUsahaPageState extends ConsumerState<ProfilUsahaPage> {
     _nama = TextEditingController(text: p.namaLaundry);
     _alamat = TextEditingController(text: p.alamat ?? '');
     _noHp = TextEditingController(text: p.noHp ?? '');
-    _catatan = TextEditingController(text: p.catatanKakiNota ?? '');
+    _catatan = TextEditingController(
+      text: SyaratNota.berlaku(p.catatanKakiNota, p.batasTindakLanjutHari),
+    );
     _prefix = TextEditingController(text: p.prefixNota);
     _prefix.addListener(() => setState(() {}));
   }
@@ -232,11 +238,8 @@ class _ProfilUsahaPageState extends ConsumerState<ProfilUsahaPage> {
                 ),
                 validator: (v) => FormatNota.validasiPrefix(v ?? ''),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Logo untuk kepala nota dapat ditambahkan bersama fitur printer.',
-                style: TextStyle(fontStyle: FontStyle.italic),
-              ),
+              const JudulBagian('Logo di kepala nota'),
+              const _PilihLogo(),
             ],
           ),
         ),
@@ -517,4 +520,60 @@ String ringkasJamHariIni(Map<int, JamBuka>? jam, DateTime sekarang) {
   if (j == null) return '';
   if (j.tutup) return 'Hari ini tutup';
   return 'Buka hari ini ${formatMenitHari(j.bukaMenit)}–${formatMenitHari(j.tutupMenit)}';
+}
+
+/// US-203 KP1: logo usaha (opsional) dicetak di kepala nota. ID:
+/// `profil.logo_pilih`, `profil.logo_hapus`.
+class _PilihLogo extends ConsumerWidget {
+  const _PilihLogo();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final path = ref.watch(pengaturanProvider).value?.logoPath;
+    final ada = path != null && File(path).existsSync();
+    return Row(
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            border: Border.all(color: Theme.of(context).dividerColor),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: ada
+              ? Image.file(File(path), fit: BoxFit.contain)
+              : const Icon(Icons.image_outlined),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                key: const ValueKey('profil.logo_pilih'),
+                onPressed: () async {
+                  final baru = await LogoUsaha.pilihDanSimpan();
+                  if (baru == null) return;
+                  await ref.read(pengaturanRepositoryProvider).simpanLogo(baru);
+                  await LogoUsaha.hapusFile(path);
+                },
+                child: Text(ada ? 'Ganti logo' : 'Pilih logo'),
+              ),
+              if (path != null)
+                TextButton(
+                  key: const ValueKey('profil.logo_hapus'),
+                  onPressed: () async {
+                    await ref
+                        .read(pengaturanRepositoryProvider)
+                        .simpanLogo(null);
+                    await LogoUsaha.hapusFile(path);
+                  },
+                  child: const Text('Hapus'),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

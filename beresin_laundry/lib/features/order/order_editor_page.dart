@@ -10,9 +10,12 @@ import '../../data/repository/master_repository.dart';
 import '../../data/repository/pelanggan_repository.dart';
 import '../../data/repository/pengaturan_repository.dart';
 import '../../data/repository/pesanan_repository.dart';
+import '../../domain/bayar/aturan_bayar.dart';
 import '../../domain/harga/harga_order.dart';
 import '../../domain/order/aturan_order.dart';
+import '../bayar/form_bayar.dart';
 import '../master/master_pages.dart' show warnaDariHex;
+import '../nota/nota_pages.dart';
 import '../pelanggan/pelanggan_pages.dart';
 import '../umum/widget_umum.dart';
 
@@ -59,6 +62,12 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
 
   /// P-06 / US-607 KP3: estimasi manual (hanya memundurkan).
   DateTime? _estimasiManual;
+
+  // Langkah pembayaran (SCR-09, US-801). `null` = belum dipilih.
+  WaktuBayar? _waktuBayar;
+  InputBayar? _inputBayar;
+  int _versiPanel = 0;
+  int _totalRp = 0;
   bool _menyimpan = false;
   bool _siap = false;
 
@@ -684,23 +693,135 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
             ),
           ),
           _BarBawah(
-            tombol: FilledButton(
-              style: gayaTombolRingkas,
-              key: const ValueKey('order_baru.simpan'),
-              onPressed: _menyimpan ? null : _simpan,
-              child: Text(
-                _ubah
-                    ? 'Simpan perubahan'
-                    : p.antrian.antrianPenuh
-                    ? 'Lanjut simpan'
-                    : 'Simpan order',
-              ),
-            ),
+            tombol: _ubah
+                ? FilledButton(
+                    style: gayaTombolRingkas,
+                    key: const ValueKey('order_baru.simpan'),
+                    onPressed: _menyimpan ? null : _simpan,
+                    child: const Text('Simpan perubahan'),
+                  )
+                : FilledButton(
+                    style: gayaTombolRingkas,
+                    key: const ValueKey('order_baru.lanjut_bayar'),
+                    onPressed: () {
+                      _totalRp = h.totalRp;
+                      _ke(4);
+                    },
+                    child: Text(
+                      p.antrian.antrianPenuh
+                          ? 'Lanjut ke pembayaran'
+                          : 'Pembayaran',
+                    ),
+                  ),
           ),
         ],
       );
     },
   );
+
+  // ----------------------------------------------------------- langkah 4
+
+  /// SCR-09 / US-801: Lunas · DP · Bayar saat ambil, Lunas Tunai Pas.
+  PilihanBayar? get _pilihanBayar => switch (_waktuBayar) {
+    null => null,
+    WaktuBayar.saatAmbil => const PilihanBayar.saatAmbil(),
+    WaktuBayar.lunas =>
+      _inputBayar == null ? null : PilihanBayar.lunas(_inputBayar!),
+    WaktuBayar.dp => _inputBayar == null ? null : PilihanBayar.dp(_inputBayar!),
+  };
+
+  Widget _langkahBayar() {
+    final t = Theme.of(context);
+    final pilihan = _pilihanBayar;
+    final galat = pilihan?.validasi(_totalRp);
+    final adaPrinter = ref.watch(printerProvider).value != null;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('Total tagihan', style: t.textTheme.bodyMedium),
+              Text(
+                formatRupiah(_totalRp),
+                key: const ValueKey('bayar.total'),
+                style: t.textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.tonalIcon(
+                key: const ValueKey('bayar.lunas_pas'),
+                icon: const Icon(Icons.payments_outlined),
+                label: const Text('Lunas Tunai Pas'),
+                onPressed: () => setState(() {
+                  _waktuBayar = WaktuBayar.lunas;
+                  _inputBayar = PilihanBayar.lunasTunaiPas(_totalRp).bayar;
+                  _versiPanel++;
+                }),
+              ),
+              const SizedBox(height: 16),
+              SegmentedButton<WaktuBayar>(
+                key: const ValueKey('bayar.waktu'),
+                showSelectedIcon: false,
+                emptySelectionAllowed: true,
+                segments: [
+                  for (final w in WaktuBayar.values)
+                    ButtonSegment(
+                      value: w,
+                      label: Text(
+                        w.label,
+                        key: ValueKey('bayar.waktu_${w.name}'),
+                      ),
+                    ),
+                ],
+                selected: {?_waktuBayar},
+                onSelectionChanged: (s) => setState(() {
+                  _waktuBayar = s.isEmpty ? null : s.first;
+                  _inputBayar = null;
+                  _versiPanel++;
+                }),
+              ),
+              const SizedBox(height: 16),
+              if (_waktuBayar == WaktuBayar.lunas ||
+                  _waktuBayar == WaktuBayar.dp)
+                PanelBayar(
+                  key: ValueKey('panel_bayar_$_versiPanel'),
+                  kunci: 'bayar',
+                  tagihanRp: _totalRp,
+                  nominalTetap: _waktuBayar == WaktuBayar.lunas,
+                  labelNominal: 'Nominal DP',
+                  onBerubah: (v) => setState(() => _inputBayar = v),
+                )
+              else if (_waktuBayar == WaktuBayar.saatAmbil)
+                const Text(
+                  'Seluruh tagihan dibayar saat cucian diambil (piutang).',
+                )
+              else
+                const Text('Pilih cara bayar.'),
+              if (galat != null && _inputBayar != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    galat,
+                    key: const ValueKey('bayar.galat'),
+                    style: TextStyle(color: t.colorScheme.error),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _BarBawah(
+          tombol: FilledButton(
+            style: gayaTombolRingkas,
+            key: const ValueKey('order_baru.simpan'),
+            onPressed: _menyimpan || pilihan == null || galat != null
+                ? null
+                : _simpan,
+            child: Text(adaPrinter ? 'Simpan & Cetak' : 'Simpan order'),
+          ),
+        ),
+      ],
+    );
+  }
 
   /// P-06: owner memilih tanggal & jam yang tidak lebih cepat dari estimasi
   /// sistem.
@@ -855,12 +976,19 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
     }
     setState(() => _menyimpan = true);
     try {
-      final o = await repo.buat(_draft);
+      final bayar = _pilihanBayar!;
+      final o = await repo.buat(_draft, bayar: bayar);
+      if (!mounted) return;
+      // F02: cetak nota terima lalu label (bila printer tersambung).
+      await alurCetakOrderBaru(context, ref, o.id);
       if (!mounted) return;
       context.pop();
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Order ${o.noNota} tersimpan'),
+          content: Text(
+            'Order ${o.noNota} tersimpan'
+            '${(bayar.bayar?.kembalianRp ?? 0) > 0 ? ' · kembalian ${formatRupiah(bayar.bayar!.kembalianRp)}' : ''}',
+          ),
           // Hilang sendiri setelah 5 detik walau punya tombol LIHAT.
           persist: false,
           duration: const Duration(seconds: 5),
@@ -885,6 +1013,7 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
     'Kelas & layanan',
     'Kondisi cucian',
     'Pratinjau',
+    'Pembayaran',
   ];
 
   @override
@@ -893,7 +1022,7 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final nomor = _langkah - _langkahAwal + 1;
-    final jumlah = 4 - _langkahAwal;
+    final jumlah = _ubah ? 3 : 5;
     return PopScope(
       canPop: _langkah == _langkahAwal,
       onPopInvokedWithResult: (sudah, _) {
@@ -911,7 +1040,8 @@ class _OrderEditorPageState extends ConsumerState<OrderEditorPage> {
             0 => _langkahPelanggan(),
             1 => _langkahLayanan(),
             2 => _langkahKondisi(),
-            _ => _langkahPratinjau(),
+            3 => _langkahPratinjau(),
+            _ => _langkahBayar(),
           },
         ),
       ),

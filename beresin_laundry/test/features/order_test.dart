@@ -84,7 +84,7 @@ void main() {
   ) async {
     await masuk(tester);
     await ketuk(tester, 'order_baru.fab');
-    expect(find.textContaining('Order baru 1/4'), findsOneWidget);
+    expect(find.textContaining('Order baru 1/5'), findsOneWidget);
 
     // US-402: pelanggan baru dari layar order.
     await tester.enterText(
@@ -110,7 +110,7 @@ void main() {
       '0812 3456 7890',
     );
     await ketuk(tester, 'pelanggan.simpan');
-    expect(find.textContaining('Order baru 2/4'), findsOneWidget);
+    expect(find.textContaining('Order baru 2/5'), findsOneWidget);
 
     // UF-01: Reguler terpilih bawaan; pilih Express.
     final reguler = tester.widget<ChoiceChip>(
@@ -149,12 +149,12 @@ void main() {
     await ketuk(tester, 'order_baru.lanjut');
 
     // US-502 kondisi
-    expect(find.textContaining('Order baru 3/4'), findsOneWidget);
+    expect(find.textContaining('Order baru 3/5'), findsOneWidget);
     await ketuk(tester, 'order_baru.kondisi_Noda');
     await ketuk(tester, 'order_baru.lanjut_kondisi');
 
     // SCR-08 pratinjau + diskon 10% sesudah biaya kelas (P-17)
-    expect(find.textContaining('Order baru 4/4'), findsOneWidget);
+    expect(find.textContaining('Order baru 4/5'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('order_baru.total'))).data,
       'Rp 97.500',
@@ -171,8 +171,31 @@ void main() {
       tester.widget<Text>(find.byKey(const ValueKey('order_baru.total'))).data,
       'Rp 87.750',
     );
+    // SCR-09 (US-801): langkah pembayaran, Lunas Tunai Pas (UF-02).
+    await ketuk(tester, 'order_baru.lanjut_bayar');
+    expect(find.textContaining('Order baru 5/5'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('bayar.total'))).data,
+      'Rp 87.750',
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey('order_baru.simpan')),
+          )
+          .onPressed,
+      isNull,
+    );
+    await ketuk(tester, 'bayar.lunas_pas');
+    await tester.enterText(
+      find.byKey(const ValueKey('bayar.diterima')),
+      '100000',
+    );
+    await tunggu(tester);
+    expect(find.text('Kembalian Rp 12.250'), findsOneWidget);
     await ketuk(tester, 'order_baru.simpan');
     expect(find.textContaining('tersimpan'), findsOneWidget);
+    expect(find.textContaining('kembalian Rp 12.250'), findsOneWidget);
 
     final o = await db.select(db.pesanan).getSingle();
     expect(o.totalRp, 87750);
@@ -181,6 +204,10 @@ void main() {
     final p = await db.select(db.pelanggan).getSingle();
     expect(p.noHp, '081234567890');
     expect(o.pelangganId, p.id);
+    final b = await db.select(db.pembayaran).getSingle();
+    expect(b.jenis, 'lunas');
+    expect(b.nominalRp, 87750);
+    expect(b.kembalianRp, 12250);
 
     await bongkar(tester);
   });
@@ -206,6 +233,8 @@ void main() {
     expect(find.text('Total Rp 18.000'), findsOneWidget);
     await ketuk(tester, 'order_baru.lanjut');
     await ketuk(tester, 'order_baru.lewati');
+    await ketuk(tester, 'order_baru.lanjut_bayar');
+    await ketuk(tester, 'bayar.waktu_saatAmbil');
     await ketuk(tester, 'order_baru.simpan');
     await tester.pump(const Duration(seconds: 6));
     await tunggu(tester);
@@ -245,7 +274,14 @@ void main() {
           .data,
       'Rp 24.000',
     );
+    await tester.scrollUntilVisible(
+      find.textContaining('Salah timbang'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Salah timbang'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tunggu(tester);
 
     // US-506 batal
     await ketuk(tester, 'detail_order.menu');
@@ -256,7 +292,9 @@ void main() {
     );
     await ketuk(tester, 'batal_order.konfirmasi');
     expect(find.text('Dibatalkan'), findsOneWidget);
-    expect(find.byKey(const ValueKey('detail_order.menu')), findsNothing);
+    await ketuk(tester, 'detail_order.menu');
+    expect(find.byKey(const ValueKey('detail_order.ubah')), findsNothing);
+    expect(find.byKey(const ValueKey('detail_order.nota')), findsOneWidget);
 
     await bongkar(tester);
   });

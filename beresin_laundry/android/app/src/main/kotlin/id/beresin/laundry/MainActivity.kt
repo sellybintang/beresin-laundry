@@ -14,11 +14,20 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Kanal `id.beresin.laundry/perangkat` (lib/platform/perangkat.dart):
- * panduan penghemat baterai agar notifikasi mesin (US-611) tidak ditahan HP.
+ * panduan penghemat baterai agar notifikasi mesin (US-611) tidak ditahan HP,
+ * dan membuka aplikasi telepon. Kanal printer: [PrinterBluetooth].
  */
 class MainActivity : FlutterActivity() {
+    private var printer: PrinterBluetooth? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val p = PrinterBluetooth(this)
+        printer = p
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "id.beresin.laundry/printer",
+        ).setMethodCallHandler(p)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "id.beresin.laundry/perangkat",
@@ -38,8 +47,32 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "bukaMulaiOtomatis" -> result.success(bukaMulaiOtomatis())
+                "telepon" -> {
+                    // US-704 KP2: buka aplikasi telepon (tanpa izin CALL_PHONE).
+                    val no = call.argument<String>("no") ?: ""
+                    try {
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$no")))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PrinterBluetooth.KODE_IZIN) {
+            printer?.hasilMintaIzin(
+                grantResults.isNotEmpty() &&
+                    grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED,
+            )
         }
     }
 

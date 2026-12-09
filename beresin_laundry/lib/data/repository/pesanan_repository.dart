@@ -5,13 +5,16 @@ import 'package:drift/drift.dart';
 
 import '../../core/format.dart';
 import '../../domain/antrian/penjadwal_antrian.dart';
+import '../../domain/bayar/aturan_bayar.dart';
 import '../../domain/harga/harga_order.dart';
 import '../../domain/nota/format_nota.dart';
 import '../../domain/order/aturan_order.dart';
+import '../../domain/order/tidak_diambil.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
 import '../db/app_database.dart';
 import 'antrian_repository.dart';
 import 'master_repository.dart';
+import 'pembayaran_repository.dart';
 import 'pengaturan_repository.dart';
 
 /// Status pesanan (ARSITEKTUR B4).
@@ -324,17 +327,44 @@ class PesananDetail {
   List<String> get kondisi => PesananRepository.bacaKondisi(pesanan.kondisi);
 }
 
+/// Baris daftar order dengan status bayar (US-701 KP1).
+class OrderRingkas {
+  const OrderRingkas({required this.pesanan, required this.dibayarRp});
+  final PesananRow pesanan;
+  final int dibayarRp;
+
+  StatusBayar get statusBayar => AturanBayar.status(pesanan.totalRp, dibayarRp);
+}
+
+/// Baris layar Cucian Belum Diambil (SCR-16, US-704).
+class BelumDiambil {
+  const BelumDiambil({
+    required this.pesanan,
+    required this.penanda,
+    required this.lewatHari,
+    required this.sisaRp,
+    this.tindakLanjutTerakhir,
+  });
+  final PesananRow pesanan;
+  final PenandaAmbil penanda;
+  final int lewatHari;
+  final int sisaRp;
+  final TindakLanjutRow? tindakLanjutTerakhir;
+}
+
 /// Penerimaan order (PRD E5: US-501, 502, 504, 505, 506).
 ///
 /// Setiap perubahan order memicu hitung ulang antrian (SPEC 5.1, US-606).
 /// Pembayaran & cetak nota di Sprint 5.
 class PesananRepository {
   PesananRepository(this._db, this._pengaturan, [AntrianRepository? antrian])
-    : _antrian = antrian ?? AntrianRepository(_db);
+    : _antrian = antrian ?? AntrianRepository(_db),
+      _bayar = PembayaranRepository(_db);
 
   final AppDatabase _db;
   final PengaturanRepository _pengaturan;
   final AntrianRepository _antrian;
+  final PembayaranRepository _bayar;
 
   // ------------------------------------------------------------ pratinjau
 
@@ -398,8 +428,13 @@ class PesananRepository {
 
   /// Menyimpan order baru dalam satu transaksi: nomor nota (US-504), order,
   /// item, riwayat. Mengembalikan baris pesanan.
-  Future<PesananRow> buat(DraftOrder d) async {
+  Future<PesananRow> buat(
+    DraftOrder d, {
+    PilihanBayar bayar = const PilihanBayar.saatAmbil(),
+  }) async {
     final p = await pratinjau(d);
+    final gb = bayar.validasi(p.harga.totalRp);
+    if (gb != null) throw GalatValidasi(gb);
     final manual = d.estimasiManual;
     final galatManual = AturanOrder.validasiEstimasiManual(manual, p.estimasi);
     if (galatManual != null) throw GalatValidasi(galatManual);
@@ -452,7 +487,14 @@ class PesananRepository {
             ),
           );
       await _simpanItem(id, d, p.harga);
-      await _catatRiwayat(id, 'dibuat', sesudah: _ringkas(d, p.harga));
+      await _catatRiwayat(
+        id,
+        'dibuat',
+        sesudah: _ringkas(d, p.harga, noAntrian: p.antrian.noAntrian),
+      );
+      if (bayar.jenis != null) {
+        await _bayar.sisipkan(id, bayar.jenis!, bayar.bayar!);
+      }
       if (d.pelangganId != null) {
         await (_db.update(_db.pelanggan)
               ..where((x) => x.id.equals(d.pelangganId!)))
@@ -623,9 +665,15 @@ class PesananRepository {
   // -------------------------------------------------------- US-506 batal
 
   /// US-506: alasan wajib. Siklus yang sedang berjalan harus diselesaikan
-  /// dulu; siklus rencana ikut dibatalkan. Pengembalian dana dicatat mulai
-  /// Sprint 5 (pembayaran belum ada sebelum itu).
-  Future<void> batalkan(String id, String alasan) async {
+  /// dulu; siklus rencana ikut dibatalkan. Bila sudah ada pembayaran,
+  /// [pengembalianRp] (P-23: Rp 0 sampai yang sudah dibayar) dicatat sebagai
+  /// pengembalian dana dengan [metodeKembali].
+  Future<void> batalkan(
+    String id,
+    String alasan, {
+    int pengembalianRp = 0,
+    MetodeBayar metodeKembali = MetodeBayar.tunai,
+  }) async {
     final ga = AturanOrder.validasiAlasan(alasan);
     if (ga != null) throw GalatValidasi(ga);
     await _db.transaction(() async {
@@ -647,9 +695,15 @@ class PesananRepository {
           'di Papan Mesin.',
         );
       }
-      if (await _dibayarRp(id) > 0) {
-        throw const GalatValidasi(
-          'Order sudah dibayar. Catat pengembalian dana dulu.',
+      final dibayar = await _dibayarRp(id);
+      final gk = AturanBayar.validasiPengembalian(pengembalianRp, dibayar);
+      if (gk != null) throw GalatValidasi(gk);
+      if (pengembalianRp > 0) {
+        await _bayar.sisipkan(
+          id,
+          JenisBayar.pengembalian,
+          InputBayar(metode: metodeKembali, nominalRp: pengembalianRp),
+          jenisRiwayat: 'pengembalian',
         );
       }
       final ms = sekarangMs();
@@ -669,18 +723,243 @@ class PesananRepository {
         id,
         'dibatalkan',
         sebelum: jsonEncode({'status': o.status}),
-        sesudah: jsonEncode({'status': StatusPesanan.dibatalkan}),
+        sesudah: jsonEncode({
+          'status': StatusPesanan.dibatalkan,
+          if (dibayar > 0) 'dibayar': dibayar,
+          if (dibayar > 0) 'dikembalikan': pengembalianRp,
+        }),
         alasan: alasan.trim(),
       );
     });
     await _antrian.jadwalUlang();
   }
 
+  // ------------------------------------------------- US-803/804 ambil
+
+  /// US-803: pengambilan. Sisa tagihan wajib dilunasi lewat [pelunasan]
+  /// (BR-PCK-02, RB-10). Order yang belum Siap Diambil hanya bisa diambil
+  /// dengan [belumSiapDisetujui] (US-804); siklus yang belum berjalan
+  /// dihapus dari antrian.
+  Future<void> ambil(
+    String id, {
+    String? namaPengambil,
+    InputBayar? pelunasan,
+    bool belumSiapDisetujui = false,
+  }) async {
+    await _db.transaction(() async {
+      final o = await _ambilPesanan(id);
+      if (o.status == StatusPesanan.selesai) {
+        throw const GalatValidasi('Order sudah diambil');
+      }
+      if (o.status == StatusPesanan.dibatalkan) {
+        throw const GalatValidasi('Order sudah dibatalkan');
+      }
+      final belumSiap = o.status != StatusPesanan.siapDiambil;
+      if (belumSiap) {
+        if (!belumSiapDisetujui) {
+          throw const GalatValidasi('Cucian belum Siap Diambil');
+        }
+        final berjalan =
+            await (_db.select(_db.siklus)..where(
+                  (s) => s.pesananId.equals(id) & s.status.equals('berjalan'),
+                ))
+                .get();
+        if (berjalan.isNotEmpty) {
+          throw const GalatValidasi(
+            'Cucian sedang dicuci. Tekan Selesai di Papan Mesin dulu.',
+          );
+        }
+        await (_db.delete(_db.siklus)..where(
+              (s) => s.pesananId.equals(id) & s.status.equals('rencana'),
+            ))
+            .go();
+      }
+      final sisa = o.totalRp - await _dibayarRp(id);
+      if (sisa > 0) {
+        if (pelunasan == null) {
+          throw GalatValidasi(
+            'Masih ada sisa tagihan ${formatRupiah(sisa)}. Lunasi dulu.',
+          );
+        }
+        final g = AturanBayar.validasiLunas(pelunasan, sisa);
+        if (g != null) throw GalatValidasi(g);
+        await _bayar.sisipkan(id, JenisBayar.pelunasan, pelunasan);
+      }
+      final ms = sekarangMs();
+      final pengambil = _kosong(namaPengambil);
+      await (_db.update(_db.pesanan)..where((x) => x.id.equals(id))).write(
+        PesananCompanion(
+          status: const Value(StatusPesanan.selesai),
+          diambilPada: Value(ms),
+          namaPengambil: Value(pengambil),
+          diubahPada: Value(ms),
+        ),
+      );
+      await _catatRiwayat(
+        id,
+        'status',
+        sebelum: o.status,
+        sesudah: StatusPesanan.selesai,
+        alasan: belumSiap ? 'Diambil sebelum Siap Diambil' : null,
+      );
+      await _catatRiwayat(
+        id,
+        'diambil',
+        sesudah: pengambil == null
+            ? 'Diambil pelanggan'
+            : 'Diambil oleh $pengambil',
+      );
+    });
+    await _antrian.jadwalUlang();
+  }
+
+  // ------------------------------------------- US-704 belum diambil
+
+  /// US-704 KP1–KP2: order Siap Diambil yang melewati batas, paling lama
+  /// di atas, dengan sisa tagihan & tindak lanjut terakhir.
+  Stream<List<BelumDiambil>> pantauBelumDiambil() async* {
+    Future<List<BelumDiambil>> muat() async {
+      final p = await _pengaturan.ambilPengaturan();
+      final sekarang = clock.now();
+      final siap =
+          await (_db.select(_db.pesanan)
+                ..where((o) => o.status.equals(StatusPesanan.siapDiambil))
+                ..orderBy([
+                  (o) => OrderingTerm(expression: o.estimasiNotaPada),
+                ]))
+              .get();
+      final bayar = await _bayar.dibayarPer(siap.map((o) => o.id));
+      final hasil = <BelumDiambil>[];
+      for (final o in siap) {
+        final est = DateTime.fromMillisecondsSinceEpoch(o.estimasiNotaPada);
+        final penanda = AturanTidakDiambil.penanda(
+          siapDiambil: true,
+          estimasiNota: est,
+          sekarang: sekarang,
+          batasBelum: p.batasBelumDiambilHari,
+          batasTindakLanjut: p.batasTindakLanjutHari,
+        );
+        if (penanda == null) continue;
+        final tl =
+            await (_db.select(_db.tindakLanjut)
+                  ..where((t) => t.pesananId.equals(o.id))
+                  ..orderBy([
+                    (t) => OrderingTerm(
+                      expression: t.tanggalPada,
+                      mode: OrderingMode.desc,
+                    ),
+                  ])
+                  ..limit(1))
+                .getSingleOrNull();
+        hasil.add(
+          BelumDiambil(
+            pesanan: o,
+            penanda: penanda,
+            lewatHari: AturanTidakDiambil.lewatHari(est, sekarang),
+            sisaRp: (o.totalRp - (bayar[o.id] ?? 0)).clamp(0, o.totalRp),
+            tindakLanjutTerakhir: tl,
+          ),
+        );
+      }
+      return hasil;
+    }
+
+    yield await muat();
+    await for (final _ in _db.tableUpdates(
+      TableUpdateQuery.onAllTables({
+        _db.pesanan,
+        _db.pembayaran,
+        _db.tindakLanjut,
+        _db.pengaturan,
+      }),
+    )) {
+      yield await muat();
+    }
+  }
+
+  /// US-704 KP3: catat tindak lanjut (tanggal = sekarang).
+  Future<void> catatTindakLanjut(
+    String pesananId, {
+    required String catatan,
+    DateTime? janjiAmbil,
+  }) async {
+    final c = catatan.trim();
+    if (c.isEmpty) throw const GalatValidasi('Catatan wajib diisi');
+    await _db.transaction(() async {
+      await _ambilPesanan(pesananId);
+      final ms = sekarangMs();
+      await _db
+          .into(_db.tindakLanjut)
+          .insert(
+            TindakLanjutCompanion.insert(
+              pesananId: pesananId,
+              tanggalPada: ms,
+              catatan: Value(c),
+              janjiAmbilTanggal: Value(
+                janjiAmbil == null ? null : kunciTanggal(janjiAmbil),
+              ),
+            ),
+          );
+      await _catatRiwayat(
+        pesananId,
+        'tindak_lanjut',
+        sesudah: janjiAmbil == null
+            ? c
+            : '$c (janji ambil ${formatTanggal(janjiAmbil)})',
+      );
+    });
+  }
+
+  Stream<List<TindakLanjutRow>> pantauTindakLanjut(String pesananId) =>
+      (_db.select(_db.tindakLanjut)
+            ..where((t) => t.pesananId.equals(pesananId))
+            ..orderBy([
+              (t) => OrderingTerm(
+                expression: t.tanggalPada,
+                mode: OrderingMode.desc,
+              ),
+            ]))
+          .watch();
+
+  /// US-1105 KP1: cetak ulang / bagikan nota tercatat di riwayat.
+  Future<void> catatCetak(String pesananId, String keterangan) =>
+      _catatRiwayat(pesananId, 'cetak', sesudah: keterangan);
+
   // ------------------------------------------------------------------ baca
 
   /// US-701: daftar order; [kueri] mencari no. nota, nama, atau no. HP;
   /// [status] membatasi ke status tertentu (tab daftar order).
   Stream<List<PesananRow>> pantauDaftar(
+    String kueri, {
+    Set<String>? status,
+    int batas = 100,
+  }) => _kueriDaftar(kueri, status: status, batas: batas).watch();
+
+  /// US-701 KP1: daftar order + status bayar (diperbarui saat ada
+  /// pembayaran baru).
+  Stream<List<OrderRingkas>> pantauDaftarRingkas(
+    String kueri, {
+    Set<String>? status,
+    int batas = 100,
+  }) async* {
+    Future<List<OrderRingkas>> muat() async {
+      final o = await _kueriDaftar(kueri, status: status, batas: batas).get();
+      final bayar = await _bayar.dibayarPer(o.map((x) => x.id));
+      return [
+        for (final p in o)
+          OrderRingkas(pesanan: p, dibayarRp: bayar[p.id] ?? 0),
+      ];
+    }
+
+    yield await muat();
+    await for (final _ in _db.tableUpdates(
+      TableUpdateQuery.onAllTables({_db.pesanan, _db.pembayaran}),
+    )) {
+      yield await muat();
+    }
+  }
+
+  SimpleSelectStatement<$PesananTable, PesananRow> _kueriDaftar(
     String kueri, {
     Set<String>? status,
     int batas = 100,
@@ -714,7 +993,7 @@ class PesananRepository {
               ),
       ])
       ..limit(batas);
-    return s.watch();
+    return s;
   }
 
   /// US-702: Diproses → Siap Diambil (dapat diurungkan 5 detik dengan
@@ -831,15 +1110,7 @@ class PesananRepository {
           .get();
 
   /// Pembayaran bersih (tanpa yang dibatalkan, dikurangi pengembalian).
-  Future<int> _dibayarRp(String id) async {
-    final bayar = await (_db.select(
-      _db.pembayaran,
-    )..where((b) => b.pesananId.equals(id) & b.dibatalkanPada.isNull())).get();
-    return bayar.fold<int>(
-      0,
-      (a, b) => b.jenis == 'pengembalian' ? a - b.nominalRp : a + b.nominalRp,
-    );
-  }
+  Future<int> _dibayarRp(String id) => _bayar.dibayarRp(id);
 
   Future<void> _catatRiwayat(
     String id,
@@ -860,14 +1131,16 @@ class PesananRepository {
         ),
       );
 
-  static String _ringkas(DraftOrder d, HasilOrder h) => jsonEncode({
-    'kelas': d.kelas.nama,
-    'item': [for (final i in d.item) '${i.nama} ${i.labelJumlah}'],
-    'subtotal': h.subtotalRp,
-    'biaya_kelas': h.biayaKelasRp,
-    'diskon': h.diskonRp,
-    'total': h.totalRp,
-  });
+  static String _ringkas(DraftOrder d, HasilOrder h, {int? noAntrian}) =>
+      jsonEncode({
+        'no_antrian': ?noAntrian,
+        'kelas': d.kelas.nama,
+        'item': [for (final i in d.item) '${i.nama} ${i.labelJumlah}'],
+        'subtotal': h.subtotalRp,
+        'biaya_kelas': h.biayaKelasRp,
+        'diskon': h.diskonRp,
+        'total': h.totalRp,
+      });
 
   static String? _kondisiJson(List<String> k) =>
       k.isEmpty ? null : jsonEncode(k);
