@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [PRD](PRD-BeresIn-Laundry.md) v0.3 · [SPEC-Antrian](SPEC-Antrian-BeresIn-Laundry.md) v0.2 · [BRD](BRD-BeresIn-Laundry.md) v0.8 |
 | Paket WBS | 2.4 Arsitektur aplikasi · 2.5 Model data |
-| Versi | 0.5 (disetujui di Milestone M1; diperbarui hasil Sprint 3) |
+| Versi | 0.6 (disetujui di Milestone M1; diperbarui hasil Sprint 4) |
 | Tanggal | 6 Desember 2026 |
 
 Bagian A menjelaskan **bagaimana aplikasi dibangun**, bagian B menjelaskan **data apa yang disimpan**. Pilihan teknologi yang dicatat sebagai *kandidat* akan dikunci lewat uji coba singkat (spike) di sprint yang disebut.
@@ -172,9 +172,10 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 
 | Izin | Untuk | Kapan diminta |
 |---|---|---|
-| `POST_NOTIFICATIONS` (Android 13+) | Notifikasi mesin selesai | Saat setup |
-| Alarm tepat waktu | Notifikasi tepat menit | Saat setup |
+| `POST_NOTIFICATIONS` (Android 13+) | Notifikasi mesin selesai | Saat aplikasi dibuka (sekali) dan di ringkasan wizard / Pengaturan › Notifikasi & baterai |
+| `USE_EXACT_ALARM` (Android 13+, otomatis) / `SCHEDULE_EXACT_ALARM` (Android 12 ke bawah) | Notifikasi tepat menit (US-611 KP1, ±1 menit) | Otomatis |
 | `RECEIVE_BOOT_COMPLETED` | Menjadwal ulang notifikasi setelah HP restart | Otomatis |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Dialog "izinkan berjalan di latar belakang" agar notifikasi tidak ditahan penghemat baterai (P-22) | Saat owner menekan "Matikan penghemat baterai" |
 | `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` (Android 12+), izin Bluetooth lama (Android 8–11) | Printer | Saat menyambungkan printer |
 | Kamera | Foto cucian | Saat pertama memotret (Fase 4) |
 | ~~`INTERNET`~~ | **Tidak dipakai** di APK rilis | — |
@@ -210,6 +211,7 @@ Dalam transaksi yang sama dengan penyimpanan order: baca `penghitung_nota` untuk
 | ADR-08 | Kunci database acak di Keystore, bukan dari PIN | Reset PIN tidak memusnahkan data | Kunci turunan PIN |
 | ADR-09 | Enkripsi memakai **SQLite3MultipleCiphers** (spike Sprint 1, 7 Des 2026) | Biner resmi `package:sqlite3` (terverifikasi sha256), tanpa OpenSSL & tanpa kompilasi NDK; aplikasi menolak jalan bila library enkripsi tidak termuat, sehingga data tidak pernah tersimpan polos. Teruji: file tidak terbaca tanpa kunci, kunci salah ditolak | SQLCipher (butuh OpenSSL, APK lebih besar) |
 | ADR-10 | **Backup otomatis Android dimatikan** (`allowBackup=false`, aturan ekstraksi data) | Kunci di Keystore tidak ikut dicadangkan, jadi salinan otomatis tidak bisa dibuka; backup resmi lewat fitur Backup & Pulihkan (A5.4) | Membiarkan backup otomatis Google |
+| ADR-11 | **Notifikasi mesin = notifikasi lokal terjadwal** (`flutter_local_notifications`, AlarmManager tepat waktu) yang **diselaraskan** dengan papan mesin: daftar notifikasi yang seharusnya ada disusun Dart murni (`RencanaNotifikasi`, diuji TC-25), lalu dibandingkan dengan yang terjadwal di HP (yang kurang dijadwalkan, yang tidak perlu dibatalkan). Id notifikasi = hash stabil dari kunci (`selesai|<siklus>`) | Tetap muncul saat aplikasi ditutup, tanpa internet, dan setelah restart; tidak perlu layanan latar belakang yang boros baterai; penyelarasan membuat notifikasi tidak dobel | Foreground service / WorkManager berkala |
 
 ---
 
@@ -577,3 +579,4 @@ Diisi saat setup awal: 3 kelas kecepatan (BRD 8.2.1), satuan hitung (pcs, pasang
 | 0.3 | 7 Des 2026 | Sprint 1: ADR-09 enkripsi SQLite3MultipleCiphers (hasil spike), ADR-10 backup otomatis Android dimatikan; tabel `pengaturan` + `pin_gagal`, `pin_terkunci_sampai`, `langkah_setup`; rincian jeda PIN. Aplikasi berada di folder `beresin_laundry/` pada repositori |
 | 0.4 | 8 Des 2026 | Sprint 2: skema v2 (23 tabel) — tabel `layanan_biaya_kelas` (P-16), kolom diskon di `pesanan`, kolom snapshot biaya/berat + urutan di `item_pesanan`, `per_kg` digabung ke `nominal`; langkah migrasi v1→v2 (B8); ubah order menulis ulang item + jejak di riwayat |
 | 0.5 | 9 Des 2026 | Sprint 3: mesin antrian Dart murni di `lib/domain/antrian/` (`PenjadwalAntrian`) + `AntrianRepository` (hitung ulang dalam satu transaksi, setiap kejadian pemicu & tiap 5 menit). Format `siklus.isi` memakai `layanan_id`; aturan penulisan ulang siklus `rencana`. Tanpa perubahan skema (tetap v2) |
+| 0.6 | 9 Des 2026 | Sprint 4: ADR-11 notifikasi lokal terjadwal yang diselaraskan dengan papan mesin; izin Android A7 diperbarui (alarm tepat, pengecualian baterai); kanal `id.beresin.laundry/perangkat` di `MainActivity` untuk panduan baterai; riwayat order tetap append-only (urungkan Siap Diambil dicatat sebagai baris baru, perubahan status order tercatat). compileSdk 37 (syarat plugin notifikasi; minSdk 26 & targetSdk tetap). Tanpa perubahan skema (tetap v2) |

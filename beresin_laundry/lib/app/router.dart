@@ -9,6 +9,7 @@ import '../features/mesin/mesin_pages.dart';
 import '../features/order/order_editor_page.dart';
 import '../features/order/order_pages.dart';
 import '../features/pelanggan/pelanggan_pages.dart';
+import '../features/pengaturan/notifikasi_page.dart';
 import '../features/pengaturan/pengaturan_pages.dart';
 import '../features/pin/buat_pin_page.dart';
 import '../features/pin/masuk_pin_page.dart';
@@ -213,6 +214,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'pengambilan',
                         builder: (_, _) => const PengambilanPage(),
+                      ),
+                      GoRoute(
+                        path: 'notifikasi',
+                        builder: (_, _) => const NotifikasiPage(),
                       ),
                       GoRoute(
                         path: 'ganti-pin',

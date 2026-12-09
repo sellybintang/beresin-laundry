@@ -4,7 +4,7 @@
 | Item | Keterangan |
 |---|---|
 | Dokumen acuan | [BRD-BeresIn-Laundry.md](BRD-BeresIn-Laundry.md) v0.7 · [WBS-Project-Plan-BeresIn-Laundry.md](WBS-Project-Plan-BeresIn-Laundry.md) v0.1 |
-| Versi | 0.10 (9 Des 2026) |
+| Versi | 0.11 (9 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Paket WBS | 2.1 PRD & user story |
 | Platform | Android 8.0+, Flutter, full offline, 1 pengguna (owner) |
@@ -481,6 +481,9 @@ Hal-hal berikut belum diatur BRD dan **sudah disetujui owner pada 6 Des 2026**.
 | P-17 | Diskon dihitung sebelum atau sesudah tambahan biaya kelas? *(disetujui 8 Des 2026)* | **Sesudah**: total = subtotal + biaya kelas − diskon (tanpa pembulatan otomatis, P-09) |
 | P-18 | Tombol Mulai/Selesai siklus (US-609) dijadwalkan Sprint 4; tanpa tombol itu antrian Sprint 3 tidak bisa diuji di HP. Ditarik ke Sprint 3? *(disetujui 9 Des 2026)* | **Ya, versi dasar**: tab Mesin menampilkan kartu per mesin + antrian, tombol **Mulai**/**Selesai**, dan ubah status mesin (Rusak/Perawatan → siklus berjalan kembali paling depan, US-610). Timer hitung mundur, notifikasi (US-611), pilih siklus lain & atur antrian manual (US-612) tetap Sprint 4 |
 | P-19 | Estimasi manual (US-607 KP3) dan kapasitas 7 hari (US-613 KP2), keduanya prioritas S, dikerjakan di Sprint 3? *(disetujui 9 Des 2026)* | **Ya, keduanya** ikut Sprint 3 (sebelumnya KP2 US-613 di Fase 4) |
+| P-20 | Bunyi notifikasi mesin selesai (US-611)? *(disetujui 9 Des 2026)* | **Notifikasi biasa**: bunyi notifikasi bawaan HP + getar, sekali bunyi (bisa diganti owner di Pengaturan HP). Pengingat muncul lagi 10 menit kemudian bila belum ditekan Selesai |
+| P-21 | Kapan order dianggap "mendekati tenggat" (BR-PRC-03, US-701 KP1)? *(disetujui 9 Des 2026)* | Sisa waktu **≤ 2 jam** sebelum estimasi di nota → *Mendekati tenggat*; lewat estimasi tetapi belum Siap Diambil → *Terlambat*. *Berisiko Terlambat* (US-608) tetap ada |
+| P-22 | Panduan penghemat baterai di wizard untuk merek HP apa? *(disetujui 9 Des 2026)* | **Semua merek HP Android sasaran jual**: panduan khusus Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Vivo/iQOO, Infinix/Tecno/itel, Huawei/Honor, dan panduan umum untuk merek lain; merek dikenali otomatis |
 
 ### Pertanyaan Terbuka
 
@@ -495,7 +498,7 @@ Belum ada.
 | 1 | 21–24 Des 2026 | US-201..206 |
 | 2 | 28 Des 2026 – 1 Jan 2027 | US-301..303, 305, 401..403, 501, 502, 504..506 |
 | 3 | 4–8 Jan 2027 | US-304, 601..608 (termasuk 607 KP3), 613 (KP1–KP2, P-19), versi dasar 609 & 610 (P-18) |
-| 4 | 11–15 Jan 2027 | US-609..612, 614, 701..703 |
+| 4 | 11–15 Jan 2027 | US-609..612, 614, 701..703 (status bayar di daftar order US-701 KP1 ikut Sprint 5 bersama pembayaran) |
 | 5 | 18–22 Jan 2027 | US-704, 801..805, 1101..1105 |
 | 6 | 25–29 Jan 2027 | US-101..105, 901, 1001..1004, 1201..1203 |
 | Fase 4 | Mar – Apr 2027 | US-503, 1005, 1006, sisa KP prioritas S |
@@ -537,3 +540,4 @@ Belum ada.
 | 0.8 | 8 Des 2026 | P-15 disetujui owner: no. HP pelanggan juga 10–13 digit (US-402 KP1) |
 | 0.9 | 8 Des 2026 | Sprint 2: P-16 biaya kelas per layanan per kelas (persen / nominal per satuan) dan P-17 diskon sesudah biaya kelas disetujui owner; US-303 KP1/KP5 dan US-501 KP3–KP4 disesuaikan |
 | 0.10 | 9 Des 2026 | Sprint 3: P-18 versi dasar tombol Mulai/Selesai & status mesin ditarik ke Sprint 3; P-19 estimasi manual (US-607 KP3) dan kapasitas 7 hari (US-613 KP2) ikut Sprint 3; pemetaan sprint disesuaikan |
+| 0.11 | 9 Des 2026 | Sprint 4: P-20 bunyi notifikasi biasa, P-21 penanda Mendekati tenggat 2 jam & Terlambat, P-22 panduan penghemat baterai semua merek sasaran; status bayar di daftar order (US-701 KP1) menyusul Sprint 5 |

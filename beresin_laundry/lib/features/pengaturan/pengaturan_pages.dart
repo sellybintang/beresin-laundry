@@ -61,6 +61,14 @@ class PengaturanPage extends ConsumerWidget {
             onTap: () => context.go('/lainnya/pengaturan/pengambilan'),
           ),
           ListTile(
+            key: const ValueKey('pengaturan.notifikasi'),
+            leading: const Icon(Icons.notifications_active_outlined),
+            title: const Text('Notifikasi & penghemat baterai'),
+            subtitle: const Text('Agar notifikasi mesin selesai tidak telat'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/lainnya/pengaturan/notifikasi'),
+          ),
+          ListTile(
             key: const ValueKey('pengaturan.ganti_pin'),
             leading: const Icon(Icons.password_outlined),
             title: const Text('Ganti PIN'),

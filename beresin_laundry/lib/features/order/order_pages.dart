@@ -8,13 +8,33 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repository/pesanan_repository.dart';
+import '../../domain/order/tenggat.dart';
 import '../mesin/mesin_pages.dart';
 import '../umum/widget_umum.dart';
 import 'order_editor_page.dart';
 
+/// Tab di daftar order (US-701 KP1). "Semua" ditambahkan agar pencarian
+/// bisa lintas status.
+enum TabOrder {
+  semua('Semua', 'semua', null),
+  antri('Antri', 'antri', {StatusPesanan.diterima, StatusPesanan.antri}),
+  dicuci('Dicuci', 'dicuci', {StatusPesanan.dicuci}),
+  diproses('Diproses', 'diproses', {StatusPesanan.diproses}),
+  siap('Siap Diambil', 'siap', {StatusPesanan.siapDiambil}),
+  selesai('Selesai', 'selesai', {StatusPesanan.selesai}),
+  batal('Dibatalkan', 'batal', {StatusPesanan.dibatalkan});
+
+  const TabOrder(this.label, this.kunci, this.status);
+  final String label;
+  final String kunci;
+  final Set<String>? status;
+}
+
 final _daftarProvider = StreamProvider.autoDispose
-    .family<List<PesananRow>, String>(
-      (ref, q) => ref.watch(pesananRepositoryProvider).pantauDaftar(q),
+    .family<List<PesananRow>, ({String q, TabOrder tab})>(
+      (ref, a) => ref
+          .watch(pesananRepositoryProvider)
+          .pantauDaftar(a.q, status: a.tab.status),
     );
 
 final pesananDetailProvider = StreamProvider.autoDispose
@@ -24,8 +44,9 @@ final pesananDetailProvider = StreamProvider.autoDispose
 
 DateTime _waktu(int ms) => DateTime.fromMillisecondsSinceEpoch(ms);
 
-/// Tab Order (SCR-11) versi Sprint 2: order terbaru + pencarian.
-/// Tab per status & cucian belum diambil menyusul di Sprint 4–5.
+/// Tab Order (SCR-11, US-701): tab per status + pencarian no. nota, nama,
+/// no. HP. ID elemen: `order.cari`, `order.tab_<kunci>`, `order.item_<id>`,
+/// `order.siap_<id>`.
 class DaftarOrderPage extends ConsumerStatefulWidget {
   const DaftarOrderPage({super.key});
 
@@ -38,54 +59,119 @@ class _DaftarOrderPageState extends ConsumerState<DaftarOrderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final daftar = ref.watch(_daftarProvider(_kueri));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Order')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              key: const ValueKey('order.cari'),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Cari no. nota atau nama pelanggan',
+    return DefaultTabController(
+      length: TabOrder.values.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Order'),
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              for (final t in TabOrder.values)
+                Tab(key: ValueKey('order.tab_${t.kunci}'), text: t.label),
+            ],
+          ),
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                key: const ValueKey('order.cari'),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Cari no. nota, nama, atau no. HP',
+                ),
+                onChanged: (v) => setState(() => _kueri = v),
               ),
-              onChanged: (v) => setState(() => _kueri = v),
             ),
-          ),
-          Expanded(
-            child: daftar.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('$e')),
-              data: (d) => d.isEmpty
-                  ? LayarKosong(
-                      ikon: Icons.receipt_long_outlined,
-                      judul: _kueri.isEmpty
-                          ? 'Belum ada order'
-                          : 'Tidak ditemukan',
-                      keterangan: 'Ketuk + Order Baru untuk mencatat cucian.',
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.only(bottom: 88),
-                      children: [for (final o in d) OrderTile(pesanan: o)],
-                    ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  for (final t in TabOrder.values)
+                    _DaftarTab(tab: t, kueri: _kueri),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class OrderTile extends StatelessWidget {
+class _DaftarTab extends ConsumerWidget {
+  const _DaftarTab({required this.tab, required this.kueri});
+  final TabOrder tab;
+  final String kueri;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final daftar = ref.watch(_daftarProvider((q: kueri, tab: tab)));
+    return daftar.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('$e')),
+      data: (d) => d.isEmpty
+          ? LayarKosong(
+              ikon: Icons.receipt_long_outlined,
+              judul: kueri.isNotEmpty
+                  ? 'Tidak ditemukan'
+                  : tab == TabOrder.semua
+                  ? 'Belum ada order'
+                  : 'Tidak ada order ${tab.label}',
+              keterangan: 'Ketuk + Order Baru untuk mencatat cucian.',
+            )
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 88),
+              children: [for (final o in d) OrderTile(pesanan: o)],
+            ),
+    );
+  }
+}
+
+/// US-702 KP1: tandai Siap Diambil dengan pilihan Batalkan selama 5 detik.
+Future<void> tandaiSiapDiambil(
+  BuildContext context,
+  WidgetRef ref,
+  PesananRow o,
+) async {
+  final repo = ref.read(pesananRepositoryProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final ok = await jalankanAksi(context, () => repo.tandaiSiapDiambil(o.id));
+  if (!ok) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const ValueKey('order.siap_pesan'),
+        content: Text('${o.noNota} Siap Diambil'),
+        duration: const Duration(seconds: 5),
+        persist: false,
+        action: SnackBarAction(
+          key: const ValueKey('order.siap_batalkan'),
+          label: 'Batalkan',
+          onPressed: () => repo.batalkanSiapDiambil(o.id),
+        ),
+      ),
+    );
+}
+
+class OrderTile extends ConsumerWidget {
   const OrderTile({super.key, required this.pesanan});
   final PesananRow pesanan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final o = pesanan;
     final batal = o.status == StatusPesanan.dibatalkan;
+    final penanda = AturanTenggat.penanda(
+      status: o.status,
+      estimasiNota: _waktu(o.estimasiNotaPada),
+      berisikoTerlambat: o.berisikoTerlambat,
+      sekarang: ref.watch(clockProvider).now(),
+    );
+    final t = Theme.of(context);
     return ListTile(
       key: ValueKey('order.item_${o.id}'),
       title: Text(
@@ -94,12 +180,36 @@ class OrderTile extends StatelessWidget {
             ? const TextStyle(decoration: TextDecoration.lineThrough)
             : null,
       ),
-      subtitle: Text(
-        '${o.kelasNamaSnapshot} · ${StatusPesanan.label(o.status)} · '
-        'estimasi ${formatWaktuRingkas(_waktu(o.estimasiNotaPada))}'
-        '${o.berisikoTerlambat && !batal ? ' · Berisiko Terlambat' : ''}',
+      subtitle: Text.rich(
+        TextSpan(
+          text:
+              '${o.kelasNamaSnapshot} · ${StatusPesanan.label(o.status)} · '
+              'estimasi ${formatWaktuRingkas(_waktu(o.estimasiNotaPada))}',
+          children: [
+            for (final p in penanda)
+              TextSpan(
+                text: ' · ${p.label}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: p == PenandaTenggat.terlambat
+                      ? t.colorScheme.error
+                      : const Color(0xFFE65100),
+                ),
+              ),
+          ],
+        ),
       ),
-      trailing: Text(formatRupiah(o.totalRp)),
+      trailing: o.status == StatusPesanan.diproses
+          ? FilledButton.tonal(
+              key: ValueKey('order.siap_${o.id}'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              onPressed: () => tandaiSiapDiambil(context, ref, o),
+              child: const Text('Siap'),
+            )
+          : Text(formatRupiah(o.totalRp)),
       onTap: () => context.push('/pesanan/${o.id}'),
     );
   }
@@ -173,10 +283,18 @@ class DetailOrderPage extends ConsumerWidget {
                 label: Text(StatusPesanan.label(o.status)),
               ),
               Chip(label: Text(o.kelasNamaSnapshot)),
-              if (o.berisikoTerlambat && o.status != StatusPesanan.dibatalkan)
-                const Chip(
-                  label: Text('Berisiko Terlambat'),
-                  backgroundColor: Color(0xFFFFF8E1),
+              for (final p in AturanTenggat.penanda(
+                status: o.status,
+                estimasiNota: _waktu(o.estimasiNotaPada),
+                berisikoTerlambat: o.berisikoTerlambat,
+                sekarang: ref.watch(clockProvider).now(),
+              ))
+                Chip(
+                  key: ValueKey('detail_order.penanda_${p.name}'),
+                  label: Text(p.label),
+                  backgroundColor: p == PenandaTenggat.terlambat
+                      ? const Color(0xFFFFEBEE)
+                      : const Color(0xFFFFF8E1),
                 ),
             ],
           ),
@@ -216,6 +334,16 @@ class DetailOrderPage extends ConsumerWidget {
               key: const ValueKey('detail_order.estimasi'),
             ),
           ),
+          if (o.status == StatusPesanan.diproses)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton.icon(
+                key: const ValueKey('detail_order.siap'),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Tandai Siap Diambil'),
+                onPressed: () => tandaiSiapDiambil(context, ref, o),
+              ),
+            ),
           DaftarSiklusOrder(pesananId: o.id),
           const JudulBagian('Rincian'),
           for (final i in d.item) ...[
@@ -260,14 +388,7 @@ class DetailOrderPage extends ConsumerWidget {
                 '${_jenisRiwayat(r.jenis)} · '
                 '${formatWaktuRingkas(_waktu(r.terjadiPada))}',
               ),
-              subtitle: r.alasan == null && _ringkasTotal(r) == null
-                  ? null
-                  : Text(
-                      [
-                        if (r.alasan != null) 'Alasan: ${r.alasan}',
-                        ?_ringkasTotal(r),
-                      ].join('\n'),
-                    ),
+              subtitle: _keterangan(r) == null ? null : Text(_keterangan(r)!),
             ),
         ],
       ),
@@ -285,8 +406,25 @@ class DetailOrderPage extends ConsumerWidget {
     'siklus_mulai' => 'Siklus dimulai',
     'siklus_selesai' => 'Siklus selesai',
     'siklus_batal' => 'Siklus dibatalkan',
+    'status' => 'Status berubah',
+    'kunci_mesin' => 'Kunci mesin',
+    'antrian_manual' => 'Antrian diatur',
     _ => j,
   };
+
+  /// US-703: isi baris riwayat (alasan, perubahan total, perubahan status,
+  /// mesin & berat siklus).
+  static String? _keterangan(RiwayatPesananRow r) {
+    final baris = <String>[
+      if (r.jenis == 'status' && r.sebelum != null && r.sesudah != null)
+        '${StatusPesanan.label(r.sebelum!)} → ${StatusPesanan.label(r.sesudah!)}'
+      else if (r.sesudah != null && !r.sesudah!.startsWith('{'))
+        r.sesudah!,
+      if (r.alasan != null) 'Alasan: ${r.alasan}',
+      ?_ringkasTotal(r),
+    ];
+    return baris.isEmpty ? null : baris.join('\n');
+  }
 
   static String? _ringkasTotal(RiwayatPesananRow r) {
     int? total(String? json) {

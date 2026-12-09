@@ -8,20 +8,25 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repository/antrian_repository.dart';
+import '../../domain/order/tenggat.dart';
+import '../../platform/notifikasi_hp.dart';
 import '../master/master_pages.dart' show warnaDariHex;
 import '../umum/widget_umum.dart';
 
 DateTime? _waktu(int? ms) =>
     ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
 
-/// Tab Mesin — versi dasar papan mesin (SCR-12/13, P-18): kartu per mesin
-/// dengan siklus berjalan, antrian, tombol **Mulai**/**Selesai**, dan status
-/// mesin. Timer hitung mundur, notifikasi, dan atur antrian manual menyusul
-/// di Sprint 4.
+/// Tab Mesin — papan mesin (SCR-12/13, US-609..612): kartu per mesin dengan
+/// timer hitung mundur, antrian, tombol **Mulai** (siklus berikutnya atau
+/// pilih siklus lain), **Selesai**, status mesin, dan atur antrian manual
+/// (naik/turun, kunci ke mesin).
 ///
-/// ID elemen: `mesin_papan.kartu_<id>`, `mesin_papan.mulai_<id>`,
-/// `mesin_papan.selesai_<id>`, `mesin_papan.menu_<id>`,
-/// `mesin_papan.status_<status>`, `mesin_papan.kapasitas`.
+/// ID elemen: `mesin_papan.kartu_<id>`, `mesin_papan.keadaan_<id>`,
+/// `mesin_papan.mulai_<id>`, `mesin_papan.pilih_<id>`,
+/// `mesin_papan.pilih_siklus_<siklus>`, `mesin_papan.selesai_<id>`,
+/// `mesin_papan.menu_<id>`, `mesin_papan.status_<status>`,
+/// `mesin_papan.atur_<siklus>`, `mesin_papan.atur_naik|turun|kunci|lepas`,
+/// `mesin_papan.kunci_<mesin>`, `mesin_papan.kapasitas`.
 class PapanMesinPage extends ConsumerWidget {
   const PapanMesinPage({super.key});
 
@@ -60,6 +65,10 @@ class PapanMesinPage extends ConsumerWidget {
               ),
             );
           }
+          final mesinAktif = [
+            for (final k in p.kartu)
+              if (k.aktif) k.mesin,
+          ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
@@ -72,7 +81,8 @@ class PapanMesinPage extends ConsumerWidget {
                     key: const ValueKey('mesin_papan.berisiko'),
                   ),
                 ),
-              for (final k in p.kartu) _KartuMesinView(kartu: k, warna: warna),
+              for (final k in p.kartu)
+                _KartuMesinView(kartu: k, warna: warna, mesinAktif: mesinAktif),
               if (p.belumTerjadwal.isNotEmpty) ...[
                 const JudulBagian('Belum mendapat jadwal'),
                 const KotakPeringatan(
@@ -98,16 +108,69 @@ class PapanMesinPage extends ConsumerWidget {
   }
 }
 
-class _KartuMesinView extends ConsumerWidget {
-  const _KartuMesinView({required this.kartu, required this.warna});
+/// US-609 KP1: sisa waktu `mm:ss` (atau `j:mm:ss`).
+String formatSisa(Duration d) {
+  final s = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final j = s ~/ 3600;
+  final m = (s % 3600) ~/ 60;
+  final dt = s % 60;
+  String dua(int x) => x.toString().padLeft(2, '0');
+  return j > 0 ? '$j:${dua(m)}:${dua(dt)}' : '${dua(m)}:${dua(dt)}';
+}
+
+class _KartuMesinView extends ConsumerStatefulWidget {
+  const _KartuMesinView({
+    required this.kartu,
+    required this.warna,
+    required this.mesinAktif,
+  });
 
   final KartuMesin kartu;
   final Map<String, String?> warna;
-
-  static const _tampilAntrian = 5;
+  final List<MesinRow> mesinAktif;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_KartuMesinView> createState() => _KartuMesinViewState();
+}
+
+class _KartuMesinViewState extends ConsumerState<_KartuMesinView> {
+  static const _tampilAntrian = 5;
+  Timer? _detik;
+
+  KartuMesin get kartu => widget.kartu;
+
+  @override
+  void initState() {
+    super.initState();
+    _aturTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _KartuMesinView lama) {
+    super.didUpdateWidget(lama);
+    _aturTimer();
+  }
+
+  /// Timer 1 detik hanya selama ada siklus berjalan.
+  void _aturTimer() {
+    if (kartu.berjalan != null) {
+      _detik ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _detik?.cancel();
+      _detik = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _detik?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = Theme.of(context);
     final m = kartu.mesin;
     final repo = ref.read(antrianRepositoryProvider);
@@ -115,6 +178,7 @@ class _KartuMesinView extends ConsumerWidget {
     final berikut = kartu.rencana.isEmpty ? null : kartu.rencana.first;
     final sekarang = ref.watch(clockProvider).now();
 
+    // US-609 KP1: Kosong / Berjalan (sisa) / Selesai – keluarkan / Rusak.
     final String keadaan;
     final Color warnaKeadaan;
     if (!kartu.aktif) {
@@ -122,12 +186,11 @@ class _KartuMesinView extends ConsumerWidget {
       warnaKeadaan = t.colorScheme.error;
     } else if (berjalan != null) {
       final akhir = kartu.selesaiBerjalan!;
-      keadaan = akhir.isAfter(sekarang)
-          ? 'Berjalan · selesai ± ${formatJam(akhir)}'
-          : 'Sudah selesai ${formatJam(akhir)} · keluarkan cucian';
-      warnaKeadaan = akhir.isAfter(sekarang)
-          ? t.colorScheme.primary
-          : const Color(0xFFE65100);
+      final jalan = akhir.isAfter(sekarang);
+      keadaan = jalan
+          ? 'Berjalan · sisa ${formatSisa(akhir.difference(sekarang))}'
+          : 'Selesai – keluarkan cucian';
+      warnaKeadaan = jalan ? t.colorScheme.primary : const Color(0xFFE65100);
     } else {
       keadaan = 'Kosong';
       warnaKeadaan = t.colorScheme.outline;
@@ -188,7 +251,7 @@ class _KartuMesinView extends ConsumerWidget {
               const SizedBox(height: 4),
               _BarisSiklus(
                 tampil: berjalan,
-                warna: warnaDariHex(warna[berjalan.pesanan.kelasId]),
+                warna: warnaDariHex(widget.warna[berjalan.pesanan.kelasId]),
                 keterangan: 'mulai ${formatJam(berjalan.mulai!)}',
               ),
               Align(
@@ -212,10 +275,12 @@ class _KartuMesinView extends ConsumerWidget {
               for (final s in kartu.rencana.take(_tampilAntrian))
                 _BarisSiklus(
                   tampil: s,
-                  warna: warnaDariHex(warna[s.pesanan.kelasId]),
+                  warna: warnaDariHex(widget.warna[s.pesanan.kelasId]),
                   keterangan: s.mulai == null
                       ? ''
                       : formatWaktuRingkas(s.mulai!),
+                  aturAntrian: (aksi) => _aturAntrian(context, s, aksi),
+                  namaKunci: _namaMesin(s.pesanan.kunciMesinId),
                 ),
               if (kartu.rencana.length > _tampilAntrian)
                 Text(
@@ -228,24 +293,144 @@ class _KartuMesinView extends ConsumerWidget {
                 child: Text('Tidak ada antrian'),
               ),
             if (kartu.aktif && berjalan == null && berikut != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  key: ValueKey('mesin_papan.mulai_${m.id}'),
-                  style: gayaTombolRingkas,
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text('Mulai ${berikut.pesanan.noNota}'),
-                  onPressed: () => jalankanAksi(
-                    context,
-                    () => repo.mulaiSiklus(berikut.siklus.id),
-                    pesanBerhasil: '${m.nama} mulai',
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (kartu.rencana.length > 1)
+                    TextButton(
+                      key: ValueKey('mesin_papan.pilih_${m.id}'),
+                      onPressed: () => _pilihSiklus(context, repo),
+                      child: const Text('Pilih lain'),
+                    ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FilledButton.icon(
+                      key: ValueKey('mesin_papan.mulai_${m.id}'),
+                      style: gayaTombolRingkas,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(
+                        'Mulai ${berikut.pesanan.noNota}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onPressed: () => jalankanAksi(
+                        context,
+                        () => repo.mulaiSiklus(berikut.siklus.id),
+                        pesanBerhasil: '${m.nama} mulai',
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
           ],
         ),
       ),
     );
+  }
+
+  String? _namaMesin(String? id) {
+    if (id == null) return null;
+    for (final m in widget.mesinAktif) {
+      if (m.id == id) return m.nama;
+    }
+    return null;
+  }
+
+  /// US-609 KP3: owner memilih siklus lain dari antrian mesin ini.
+  Future<void> _pilihSiklus(
+    BuildContext context,
+    AntrianRepository repo,
+  ) async {
+    final m = kartu.mesin;
+    final pilihan = await showModalBottomSheet<SiklusTampil>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Mulai siklus di ${m.nama}',
+                style: Theme.of(c).textTheme.titleMedium,
+              ),
+            ),
+            for (final s in kartu.rencana)
+              ListTile(
+                key: ValueKey('mesin_papan.pilih_siklus_${s.siklus.id}'),
+                leading: const Icon(Icons.play_arrow_outlined),
+                title: Text(
+                  '${s.pesanan.noNota} · ${s.pesanan.namaPelangganSnapshot}',
+                ),
+                subtitle: Text(
+                  '${formatBerat(s.siklus.beratG)} · '
+                  '${s.pesanan.kelasNamaSnapshot}',
+                ),
+                onTap: () => Navigator.pop(c, s),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (pilihan == null || !context.mounted) return;
+    await jalankanAksi(
+      context,
+      () => repo.mulaiSiklus(pilihan.siklus.id),
+      pesanBerhasil: '${m.nama} mulai ${pilihan.pesanan.noNota}',
+    );
+  }
+
+  /// US-612: naik/turun antrian, kunci ke mesin, lepas kunci.
+  Future<void> _aturAntrian(
+    BuildContext context,
+    SiklusTampil s,
+    String aksi,
+  ) async {
+    final repo = ref.read(antrianRepositoryProvider);
+    final id = s.pesanan.id;
+    final nota = s.pesanan.noNota;
+    switch (aksi) {
+      case 'naik':
+        await jalankanAksi(
+          context,
+          () => repo.geserOrder(id, naik: true),
+          pesanBerhasil: '$nota dinaikkan',
+        );
+      case 'turun':
+        await jalankanAksi(
+          context,
+          () => repo.geserOrder(id, naik: false),
+          pesanBerhasil: '$nota diturunkan',
+        );
+      case 'lepas':
+        await jalankanAksi(
+          context,
+          () => repo.kunciKeMesin(id, null),
+          pesanBerhasil: 'Kunci mesin $nota dilepas',
+        );
+      case 'kunci':
+        final tujuan = await showDialog<MesinRow>(
+          context: context,
+          builder: (d) => SimpleDialog(
+            title: Text('Kunci $nota ke mesin'),
+            children: [
+              for (final m in widget.mesinAktif)
+                SimpleDialogOption(
+                  key: ValueKey('mesin_papan.kunci_${m.id}'),
+                  onPressed: () => Navigator.pop(d, m),
+                  child: Text('${m.nama} · ${formatBerat(m.kapasitasG)}'),
+                ),
+            ],
+          ),
+        );
+        if (tujuan == null || !context.mounted) return;
+        await jalankanAksi(
+          context,
+          () => repo.kunciKeMesin(id, tujuan.id),
+          pesanBerhasil: '$nota dikunci ke ${tujuan.nama}',
+        );
+    }
   }
 
   Future<void> _ubahStatus(
@@ -281,30 +466,51 @@ class _KartuMesinView extends ConsumerWidget {
       if (ya != true) return;
     }
     if (!context.mounted) return;
-    await jalankanAksi(
+    var dilepas = const <String>[];
+    final ok = await jalankanAksi(context, () async {
+      dilepas = await repo.ubahStatusMesin(m.id, status);
+    });
+    if (!ok || !context.mounted) return;
+    // SPEC 7.2: kunci ke mesin yang tidak aktif dilepas, owner diberi tahu.
+    tampilkanPesan(
       context,
-      () => repo.ubahStatusMesin(m.id, status),
-      pesanBerhasil: '${m.nama}: ${StatusMesin.label(status)}',
+      dilepas.isEmpty
+          ? '${m.nama}: ${StatusMesin.label(status)}'
+          : '${m.nama}: ${StatusMesin.label(status)}. Kunci mesin dilepas: '
+                '${dilepas.join(', ')}',
     );
   }
 }
 
-class _BarisSiklus extends StatelessWidget {
+class _BarisSiklus extends ConsumerWidget {
   const _BarisSiklus({
     required this.tampil,
     required this.warna,
     required this.keterangan,
+    this.aturAntrian,
+    this.namaKunci,
   });
 
   final SiklusTampil tampil;
   final Color? warna;
   final String keterangan;
 
+  /// Menu atur antrian (hanya untuk siklus Rencana).
+  final void Function(String aksi)? aturAntrian;
+  final String? namaKunci;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final o = tampil.pesanan;
+    final penanda = AturanTenggat.penanda(
+      status: o.status,
+      estimasiNota: DateTime.fromMillisecondsSinceEpoch(o.estimasiNotaPada),
+      berisikoTerlambat: o.berisikoTerlambat,
+      sekarang: ref.watch(clockProvider).now(),
+    );
+    final id = tampil.siklus.id;
     return ListTile(
-      key: ValueKey('mesin_papan.siklus_${tampil.siklus.id}'),
+      key: ValueKey('mesin_papan.siklus_$id'),
       contentPadding: EdgeInsets.zero,
       dense: true,
       leading: CircleAvatar(
@@ -318,10 +524,44 @@ class _BarisSiklus extends StatelessWidget {
       ),
       title: Text('${o.noNota} · ${o.namaPelangganSnapshot}'),
       subtitle: Text(
-        '${formatBerat(tampil.siklus.beratG)} · ${o.kelasNamaSnapshot}'
-        '${o.berisikoTerlambat ? ' · Berisiko Terlambat' : ''}',
+        [
+          formatBerat(tampil.siklus.beratG),
+          o.kelasNamaSnapshot,
+          if (namaKunci != null) 'Dikunci ke $namaKunci',
+          for (final p in penanda) p.label,
+          if (keterangan.isNotEmpty && aturAntrian != null) keterangan,
+        ].join(' · '),
       ),
-      trailing: Text(keterangan),
+      trailing: aturAntrian == null
+          ? Text(keterangan)
+          : PopupMenuButton<String>(
+              key: ValueKey('mesin_papan.atur_$id'),
+              tooltip: 'Atur antrian',
+              onSelected: aturAntrian,
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  key: ValueKey('mesin_papan.atur_naik'),
+                  value: 'naik',
+                  child: Text('Naikkan'),
+                ),
+                const PopupMenuItem(
+                  key: ValueKey('mesin_papan.atur_turun'),
+                  value: 'turun',
+                  child: Text('Turunkan'),
+                ),
+                const PopupMenuItem(
+                  key: ValueKey('mesin_papan.atur_kunci'),
+                  value: 'kunci',
+                  child: Text('Kunci ke mesin…'),
+                ),
+                if (o.kunciMesinId != null)
+                  const PopupMenuItem(
+                    key: ValueKey('mesin_papan.atur_lepas'),
+                    value: 'lepas',
+                    child: Text('Lepas kunci mesin'),
+                  ),
+              ],
+            ),
       onTap: () => context.push('/pesanan/${o.id}'),
     );
   }
@@ -505,11 +745,25 @@ class PenjagaAntrian extends ConsumerStatefulWidget {
 class _PenjagaAntrianState extends ConsumerState<PenjagaAntrian>
     with WidgetsBindingObserver {
   Timer? _timer;
+  Timer? _tunda;
+  late final LayananNotifikasi _notif;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _notif = ref.read(layananNotifikasiProvider);
+    _notif.ketukan.addListener(_bukaTujuan);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _bukaTujuan();
+      // Android 13+: izin notifikasi diminta sekali saat aplikasi dibuka
+      // (owner yang sudah melewati wizard juga mendapatkannya).
+      try {
+        if (!await _notif.izinDiberikan()) await _notif.mintaIzin();
+      } on Object catch (e) {
+        debugPrint('Izin notifikasi: $e');
+      }
+    });
     _hitung();
     _timer = Timer.periodic(PenjagaAntrian.selang, (_) => _hitung());
   }
@@ -519,21 +773,43 @@ class _PenjagaAntrianState extends ConsumerState<PenjagaAntrian>
     if (state == AppLifecycleState.resumed) _hitung();
   }
 
+  /// US-611 KP2: notifikasi diketuk → papan mesin.
+  void _bukaTujuan() {
+    if (!mounted || _notif.ketukan.value == null) return;
+    _notif.bersihkanKetukan();
+    GoRouter.of(context).go('/mesin');
+  }
+
   Future<void> _hitung() async {
     try {
       await ref.read(antrianRepositoryProvider).jadwalUlang();
     } on Object catch (e) {
       debugPrint('Hitung ulang antrian gagal: $e');
     }
+    await ref.read(notifikasiRepositoryProvider).sinkronkan();
+  }
+
+  void _sinkronNanti() {
+    _tunda?.cancel();
+    _tunda = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) ref.read(notifikasiRepositoryProvider).sinkronkan();
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _tunda?.cancel();
+    _notif.ketukan.removeListener(_bukaTujuan);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    // Papan mesin berubah (Mulai/Selesai/status mesin/order) → jadwal
+    // notifikasi diselaraskan.
+    ref.listen(papanMesinProvider, (_, _) => _sinkronNanti());
+    return widget.child;
+  }
 }

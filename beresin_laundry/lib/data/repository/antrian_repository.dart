@@ -8,6 +8,7 @@ import '../../domain/antrian/penjadwal_antrian.dart';
 import '../../domain/kalender/aturan_jam_tutup.dart';
 import '../../domain/kalender/jam_buka.dart';
 import '../../domain/kalender/kalender_operasional.dart';
+import '../../domain/notifikasi/rencana_notifikasi.dart';
 import '../db/app_database.dart';
 import 'pengaturan_repository.dart' show GalatValidasi;
 
@@ -339,10 +340,45 @@ class AntrianRepository {
       await (_db.delete(_db.siklus)..where((s) => s.id.isIn(dibuang))).go();
     }
 
+    // SPEC 7.2: kunci ke mesin yang tidak aktif dilepas otomatis.
+    final aktif = {
+      for (final m in k.mesinRows)
+        if (m.status == StatusMesin.aktif) m.id,
+    };
+    for (final o in k.pesanan) {
+      final kunci = o.kunciMesinId;
+      if (kunci == null || aktif.contains(kunci)) continue;
+      await (_db.update(_db.pesanan)..where((x) => x.id.equals(o.id))).write(
+        PesananCompanion(
+          kunciMesinId: const Value(null),
+          diubahPada: Value(ms),
+        ),
+      );
+      await _riwayat(
+        o.id,
+        'kunci_mesin',
+        'Kunci mesin dilepas (mesin tidak aktif)',
+      );
+    }
+
     for (final o in k.pesanan) {
       final e = hasil.estimasi[o.id];
       if (e == null) continue;
       final status = _statusBaru(o, e, k.siklus);
+      if (status != o.status) {
+        // US-703: perubahan status tercatat di riwayat order.
+        await _db
+            .into(_db.riwayatPesanan)
+            .insert(
+              RiwayatPesananCompanion.insert(
+                pesananId: o.id,
+                terjadiPada: ms,
+                jenis: 'status',
+                sebelum: Value(o.status),
+                sesudah: Value(status),
+              ),
+            );
+      }
       final terkini = e.estimasiTerkini.millisecondsSinceEpoch;
       if (status == o.status &&
           terkini == o.estimasiTerkiniPada &&
@@ -480,9 +516,131 @@ class AntrianRepository {
     await jadwalUlang();
   }
 
+  // ------------------------------------------- atur antrian manual (7.2)
+
+  /// US-612 / SPEC 7.2: naikkan/turunkan order di antrian, hanya di antara
+  /// order dengan prioritas efektif yang sama (Q-01).
+  Future<void> geserOrder(String pesananId, {required bool naik}) async {
+    await _db.transaction(() async {
+      final k = await _muat();
+      final tersimpan = [
+        for (final s in k.siklus)
+          if (s.status != StatusSiklus.rencana) s,
+      ];
+      final darurat = PenjadwalAntrian.orderDarurat(tersimpan);
+      final antre = {
+        for (final s in k.siklus)
+          if (s.status == StatusSiklus.rencana) s.orderId,
+      };
+      final urut = k.penjadwal.urutkan(k.order, tersimpan);
+      final target = urut.where((o) => o.id == pesananId).firstOrNull;
+      if (target == null || !antre.contains(pesananId)) {
+        throw const GalatValidasi('Order ini tidak sedang menunggu antrian');
+      }
+      final p = k.penjadwal.prioritasEfektif(target);
+      final d = darurat.contains(target.id);
+      final grup = [
+        for (final o in urut)
+          if (antre.contains(o.id) &&
+              k.penjadwal.prioritasEfektif(o) == p &&
+              darurat.contains(o.id) == d)
+            o,
+      ];
+      final i = grup.indexWhere((o) => o.id == pesananId);
+      final j = naik ? i - 1 : i + 1;
+      if (j < 0) {
+        throw const GalatValidasi(
+          'Sudah paling depan di kelasnya. Untuk mempercepat, ganti kelas '
+          'order.',
+        );
+      }
+      if (j >= grup.length) {
+        throw const GalatValidasi('Sudah paling belakang di kelasnya');
+      }
+      final kunci = [
+        for (final o in grup) o.urutManual ?? o.dibuat.millisecondsSinceEpoch,
+      ];
+      for (var n = 1; n < kunci.length; n++) {
+        if (kunci[n] <= kunci[n - 1]) kunci[n] = kunci[n - 1] + 1;
+      }
+      final baru = [...grup];
+      baru[i] = grup[j];
+      baru[j] = grup[i];
+      final ms = sekarangMs();
+      for (var n = 0; n < baru.length; n++) {
+        if (baru[n].urutManual == kunci[n]) continue;
+        await (_db.update(
+          _db.pesanan,
+        )..where((x) => x.id.equals(baru[n].id))).write(
+          PesananCompanion(urutManual: Value(kunci[n]), diubahPada: Value(ms)),
+        );
+      }
+      await _riwayat(
+        pesananId,
+        'antrian_manual',
+        naik ? 'Dinaikkan di antrian' : 'Diturunkan di antrian',
+      );
+    });
+    await jadwalUlang();
+  }
+
+  /// US-612 / SPEC 7.2: siklus berikutnya order ini hanya di [mesinId];
+  /// `null` melepas kunci. Item satuan harus muat di mesin tujuan; cucian
+  /// kiloan dipecah ulang sesuai kapasitasnya.
+  Future<void> kunciKeMesin(String pesananId, String? mesinId) async {
+    await _db.transaction(() async {
+      String isi;
+      if (mesinId == null) {
+        isi = 'Kunci mesin dilepas';
+      } else {
+        final m = await (_db.select(
+          _db.mesin,
+        )..where((x) => x.id.equals(mesinId))).getSingle();
+        if (m.status != StatusMesin.aktif) {
+          throw GalatValidasi(
+            '${m.nama} sedang ${StatusMesin.label(m.status)}',
+          );
+        }
+        final item = await (_db.select(
+          _db.itemPesanan,
+        )..where((i) => i.pesananId.equals(pesananId))).get();
+        for (final i in itemMesin(item)) {
+          if (i.utuh && i.beratUnitG > m.kapasitasG) {
+            throw GalatValidasi(
+              'Ada item satuan ${formatBerat(i.beratUnitG)} yang tidak muat '
+              'di ${m.nama} (${formatBerat(m.kapasitasG)})',
+            );
+          }
+        }
+        isi = 'Dikunci ke ${m.nama}';
+      }
+      await (_db.update(
+        _db.pesanan,
+      )..where((x) => x.id.equals(pesananId))).write(
+        PesananCompanion(
+          kunciMesinId: Value(mesinId),
+          diubahPada: Value(sekarangMs()),
+        ),
+      );
+      await _riwayat(pesananId, 'kunci_mesin', isi);
+    });
+    await jadwalUlang();
+  }
+
   /// US-304 KP2 / US-610: mesin Rusak/Perawatan saat ada siklus berjalan →
   /// siklus dibatalkan dan kembali paling depan antrian.
-  Future<void> ubahStatusMesin(String mesinId, String status) async {
+  ///
+  /// Mengembalikan no. nota order yang kunci mesinnya dilepas (SPEC 7.2:
+  /// owner diberi tahu).
+  Future<List<String>> ubahStatusMesin(String mesinId, String status) async {
+    final terkunci = status == StatusMesin.aktif
+        ? const <PesananRow>[]
+        : await (_db.select(_db.pesanan)..where(
+                (o) =>
+                    o.kunciMesinId.equals(mesinId) &
+                    o.status.isIn(_statusAktif),
+              ))
+              .get();
     if (![
       StatusMesin.aktif,
       StatusMesin.rusak,
@@ -524,6 +682,71 @@ class AntrianRepository {
       );
     });
     await jadwalUlang();
+    return [for (final o in terkunci) o.noNota];
+  }
+
+  // ------------------------------------------------------- notifikasi
+
+  /// Keadaan mesin untuk [RencanaNotifikasi] (US-611, US-614).
+  Future<List<MesinNotif>> keadaanNotifikasi() async {
+    final mesin = await (_db.select(
+      _db.mesin,
+    )..where((m) => m.status.equals(StatusMesin.nonaktif).not())).get();
+    final siklus = await (_db.select(
+      _db.siklus,
+    )..where((s) => s.mesinId.isIn([for (final m in mesin) m.id]))).get();
+    final pesanan = await (_db.select(
+      _db.pesanan,
+    )..where((o) => o.status.isIn(_statusAktif))).get();
+    final byId = {for (final o in pesanan) o.id: o};
+    return [
+      for (final m in mesin)
+        () {
+          SiklusNotif? berjalan;
+          DateTime? antrian;
+          int? kosong = m.status == StatusMesin.aktif ? m.diubahPada : null;
+          int? orderTertua;
+          for (final s in siklus) {
+            if (s.mesinId != m.id) continue;
+            final o = byId[s.pesananId];
+            switch (s.status) {
+              case 'berjalan':
+                if (o != null && s.mulaiAktualPada != null) {
+                  berjalan = SiklusNotif(
+                    id: s.id,
+                    mulai: _dt(s.mulaiAktualPada)!,
+                    namaPelanggan: o.namaPelangganSnapshot,
+                    noNota: o.noNota,
+                  );
+                }
+              case 'rencana':
+                if (o == null) break;
+                final t = _dt(s.mulaiRencanaPada);
+                if (t != null && (antrian == null || t.isBefore(antrian))) {
+                  antrian = t;
+                }
+                if (orderTertua == null || o.dibuatPada < orderTertua) {
+                  orderTertua = o.dibuatPada;
+                }
+              case 'selesai':
+                final t = s.selesaiAktualPada;
+                if (t != null && (kosong == null || t > kosong)) kosong = t;
+            }
+          }
+          if (orderTertua != null && (kosong == null || orderTertua > kosong)) {
+            kosong = orderTertua;
+          }
+          return MesinNotif(
+            id: m.id,
+            nama: m.nama,
+            aktif: m.status == StatusMesin.aktif,
+            durasiMenit: m.durasiSiklusMenit,
+            berjalan: berjalan,
+            antrianMulai: antrian,
+            kosongSejak: _dt(kosong),
+          );
+        }(),
+    ];
   }
 
   Future<void> _riwayat(String pesananId, String jenis, String isi) => _db

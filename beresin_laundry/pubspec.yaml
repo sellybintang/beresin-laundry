@@ -3,7 +3,7 @@ description: "BeresIn Laundry - pencatatan & antrian laundry offline"
 publish_to: 'none'
 
 # MAYOR.MINOR.PATCH+build. MAYOR dipakai validator lisensi (ARSITEKTUR A8).
-version: 1.0.0+3
+version: 1.0.0+4
 
 environment:
   sdk: ^3.14.2
@@ -31,6 +31,8 @@ dependencies:
   cryptography: ^2.9.0
   intl: ^0.20.3
   uuid: ^4.6.0
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

@@ -5,7 +5,7 @@
 |---|---|
 | Dokumen acuan | [BRD](BRD-BeresIn-Laundry.md) v0.7 (7.4, 7.7, 7.8, Bab 8) · [PRD](PRD-BeresIn-Laundry.md) v0.2 (E6) |
 | Paket WBS | 2.6 Spesifikasi mesin antrian |
-| Versi | 0.3 (Disetujui owner 6 Des 2026; Q-01..Q-05 diputuskan; diimplementasikan Sprint 3, 9 Des 2026) |
+| Versi | 0.4 (Disetujui owner 6 Des 2026; Q-01..Q-05 diputuskan; diimplementasikan Sprint 3–4, 9 Des 2026) |
 | Tanggal | 6 Desember 2026 |
 | Dipakai oleh | WBS 5.2–5.5 (kode), 8.1 (unit test) |
 
@@ -325,9 +325,9 @@ Tambahan kasus uji:
 
 ---
 
-## 11a. Catatan Implementasi (Sprint 3)
+## 11a. Catatan Implementasi (Sprint 3–4)
 
-Kode: `beresin_laundry/lib/domain/antrian/` (`PenjadwalAntrian`), tes `test/domain/antrian/penjadwal_antrian_test.dart`. **TC-01..TC-24 lulus dengan angka yang sama persis**; TC-25 (notifikasi) diuji di Sprint 4 bersama US-611.
+Kode: `beresin_laundry/lib/domain/antrian/` (`PenjadwalAntrian`), tes `test/domain/antrian/penjadwal_antrian_test.dart`. **TC-01..TC-25 lulus dengan angka yang sama persis** (TC-24 Sprint 3; TC-25 pengingat notifikasi Sprint 4 di `lib/domain/notifikasi/rencana_notifikasi.dart`).
 
 Perilaku tepi yang tidak tertulis eksplisit di atas, diterapkan sebagai berikut:
 
@@ -338,6 +338,9 @@ Perilaku tepi yang tidak tertulis eksplisit di atas, diterapkan sebagai berikut:
 | Status order otomatis | Ada siklus Berjalan → *Dicuci*; masih ada sisa berat → *Antri*; semua siklus Selesai → *Diproses* (US-609 KP4) |
 | Posisi darurat (7.1) | Berlaku sampai salah satu siklus order itu dimulai lagi sesudah pembatalan |
 | Durasi mesin tidak pernah muat dalam jam buka (mis. 13 jam, aturan *harus selesai*) | Mesin itu dilewati saat penempatan |
+| Pengingat mesin kosong (BR-BRD-07, US-614) | Dihitung dari waktu mesin kosong **dan** sudah ada cucian menunggu (yang paling akhir dari: siklus terakhir selesai, order antrian tertua dibuat, mesin diaktifkan). Pengingat pertama 10 menit jam buka sesudahnya, lalu tiap 30 menit jam buka; tidak sebelum siklus antrian pertama boleh mulai (aturan jam tutup). Disiapkan 4 pengingat ke depan dan diperbarui setiap papan berubah / 5 menit |
+| Notifikasi (US-611, TC-25) | Selesai = mulai aktual + durasi mesin; pengingat = 10 menit sesudahnya. Disusun ulang setiap kejadian dengan id stabil sehingga tidak muncul dua kali; tekan Selesai membatalkan pengingat |
+| Naik/turun antrian (7.2) | Hanya di antara order yang masih menunggu dengan prioritas efektif dan status darurat yang sama; order paling depan di kelasnya tidak bisa dinaikkan (pesan: ganti kelas order, Q-01) |
 
 ---
 
@@ -348,3 +351,4 @@ Perilaku tepi yang tidak tertulis eksplisit di atas, diterapkan sebagai berikut:
 | 0.1 | 6 Des 2026 | Draft awal: model waktu, potongan tak terbagi, urutan & penempatan, estimasi, kejadian khusus, kapasitas, 23 kasus uji, 5 pertanyaan terbuka |
 | 0.2 | 6 Des 2026 | Q-01..Q-05 disetujui; horizon antrian dapat diatur owner (bawaan 60 hari); pengingat siklus lewat waktu; tambah TC-24, TC-25 |
 | 0.3 | 9 Des 2026 | Sprint 3: diimplementasikan; TC-01..TC-24 lulus sebagai unit test, TC-25 di Sprint 4. Tambah 11a Catatan Implementasi (perilaku tepi horizon, mesin tidak muat, status order otomatis) |
+| 0.4 | 9 Des 2026 | Sprint 4: TC-25 lulus sebagai unit test (seluruh TC-01..TC-25 lulus); 11a ditambah aturan pengingat mesin kosong, penyusunan notifikasi, dan naik/turun antrian |

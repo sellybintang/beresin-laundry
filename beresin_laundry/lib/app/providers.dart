@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db/app_database.dart';
 import '../data/repository/antrian_repository.dart';
 import '../data/repository/master_repository.dart';
+import '../data/repository/notifikasi_repository.dart';
 import '../data/repository/pelanggan_repository.dart';
 import '../data/repository/pengaturan_repository.dart';
 import '../data/repository/pesanan_repository.dart';
 import '../domain/kalender/jam_buka.dart';
 import '../domain/pin/pin.dart';
+import '../platform/notifikasi_hp.dart';
+import '../platform/perangkat.dart';
 
 /// Jam yang dipakai seluruh aplikasi (ARSITEKTUR A1 "waktu bisa disuntik").
 final clockProvider = Provider<Clock>((ref) => const Clock());
@@ -100,3 +103,19 @@ final mesinSemuaProvider = StreamProvider<List<MesinRow>>((ref) {
   final db = ref.watch(databaseProvider);
   return db.select(db.mesin).watch();
 });
+
+/// Notifikasi lokal HP (US-611). Di `main` di-override dengan
+/// [NotifikasiAndroid]; bawaan tidak melakukan apa pun (tes).
+final layananNotifikasiProvider = Provider<LayananNotifikasi>(
+  (ref) => NotifikasiNonaktif(),
+);
+
+final notifikasiRepositoryProvider = Provider<NotifikasiRepository>(
+  (ref) => NotifikasiRepository(
+    ref.watch(databaseProvider),
+    ref.watch(antrianRepositoryProvider),
+    ref.watch(layananNotifikasiProvider),
+  ),
+);
+
+final perangkatProvider = Provider<Perangkat>((ref) => const Perangkat());

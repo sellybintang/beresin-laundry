@@ -678,24 +678,90 @@ class PesananRepository {
 
   // ------------------------------------------------------------------ baca
 
-  /// Daftar order terbaru; [kueri] mencari no. nota atau nama pelanggan.
-  Stream<List<PesananRow>> pantauDaftar(String kueri, {int batas = 100}) {
+  /// US-701: daftar order; [kueri] mencari no. nota, nama, atau no. HP;
+  /// [status] membatasi ke status tertentu (tab daftar order).
+  Stream<List<PesananRow>> pantauDaftar(
+    String kueri, {
+    Set<String>? status,
+    int batas = 100,
+  }) {
     final q = kueri.trim();
     final s = _db.select(_db.pesanan);
     if (q.isNotEmpty) {
+      final angka = q.replaceAll(RegExp(r'[^0-9]'), '');
       s.where(
         (o) =>
             o.noNota.like('%${q.toUpperCase()}%') |
-            o.namaPelangganSnapshot.lower().like('%${q.toLowerCase()}%'),
+            o.namaPelangganSnapshot.lower().like('%${q.toLowerCase()}%') |
+            (angka.length >= 4
+                ? o.noHpSnapshot.like('%$angka%')
+                : const Constant(false)),
       );
     }
+    if (status != null) s.where((o) => o.status.isIn(status));
+    final aktif =
+        status != null &&
+        !status.contains(StatusPesanan.selesai) &&
+        !status.contains(StatusPesanan.dibatalkan);
     s
       ..orderBy([
-        (o) => OrderingTerm(expression: o.dibuatPada, mode: OrderingMode.desc),
+        aktif
+            // Tenggat paling dekat di atas (BR-PRC-01).
+            ? (o) => OrderingTerm(expression: o.estimasiNotaPada)
+            : (o) => OrderingTerm(
+                expression: o.dibuatPada,
+                mode: OrderingMode.desc,
+              ),
       ])
       ..limit(batas);
     return s.watch();
   }
+
+  /// US-702: Diproses → Siap Diambil (dapat diurungkan 5 detik dengan
+  /// [batalkanSiapDiambil]).
+  Future<void> tandaiSiapDiambil(String id) => _db.transaction(() async {
+    final o = await _ambilPesanan(id);
+    if (o.status != StatusPesanan.diproses) {
+      throw GalatValidasi(
+        'Order berstatus ${StatusPesanan.label(o.status)}, bukan Diproses',
+      );
+    }
+    final ms = sekarangMs();
+    await (_db.update(_db.pesanan)..where((x) => x.id.equals(id))).write(
+      PesananCompanion(
+        status: const Value(StatusPesanan.siapDiambil),
+        siapDiambilPada: Value(ms),
+        diubahPada: Value(ms),
+      ),
+    );
+    await _catatRiwayat(
+      id,
+      'status',
+      sebelum: StatusPesanan.diproses,
+      sesudah: StatusPesanan.siapDiambil,
+    );
+  });
+
+  /// US-702 KP1: urungkan Siap Diambil (tombol Batalkan 5 detik). Riwayat
+  /// tidak pernah dihapus, jadi pengurungan dicatat sebagai baris baru.
+  Future<void> batalkanSiapDiambil(String id) => _db.transaction(() async {
+    final o = await _ambilPesanan(id);
+    if (o.status != StatusPesanan.siapDiambil) return;
+    await (_db.update(_db.pesanan)..where((x) => x.id.equals(id))).write(
+      PesananCompanion(
+        status: const Value(StatusPesanan.diproses),
+        siapDiambilPada: const Value(null),
+        diubahPada: Value(sekarangMs()),
+      ),
+    );
+    await _catatRiwayat(
+      id,
+      'status',
+      sebelum: StatusPesanan.siapDiambil,
+      sesudah: StatusPesanan.diproses,
+      alasan: 'Tanda Siap Diambil dibatalkan',
+    );
+  });
 
   Stream<PesananDetail?> pantauDetail(String id) async* {
     Future<PesananDetail?> muat() async {

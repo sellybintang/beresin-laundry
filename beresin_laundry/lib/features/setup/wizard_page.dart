@@ -8,6 +8,7 @@ import '../../domain/kalender/jam_buka.dart';
 import '../../domain/pengaturan/aturan_pengaturan.dart';
 import '../master/dialog_master.dart';
 import '../pengaturan/editor_jam_operasional.dart';
+import '../pengaturan/notifikasi_page.dart';
 import '../umum/widget_umum.dart';
 
 /// SCR-03 Setup awal (US-202, USERFLOW F01):
@@ -413,6 +414,12 @@ class _Ringkasan extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.sell_outlined),
             title: Text('$aktif layanan aktif'),
+          ),
+          const Divider(),
+          // Sprint 4 (US-611, P-22): izin notifikasi & penghemat baterai.
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: PanelNotifikasi(),
           ),
         ],
       ),

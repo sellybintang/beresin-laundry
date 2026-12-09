@@ -2,6 +2,7 @@ import 'package:beresin_laundry/domain/antrian/penjadwal_antrian.dart';
 import 'package:beresin_laundry/domain/kalender/aturan_jam_tutup.dart';
 import 'package:beresin_laundry/domain/kalender/jam_buka.dart';
 import 'package:beresin_laundry/domain/kalender/kalender_operasional.dart';
+import 'package:beresin_laundry/domain/notifikasi/rencana_notifikasi.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'simulasi.dart';
@@ -470,11 +471,45 @@ void main() {
     expect(p.estimasiTerkini, h(2, 9));
   });
 
-  test(
-    'TC-25 pengingat siklus lewat waktu muncul 09.00 (±1 menit)',
-    () {},
-    skip: 'Notifikasi offline dibangun di Sprint 4 (US-611, WBS 5.7)',
-  );
+  test('TC-25 pengingat siklus lewat waktu muncul 09.00 (±1 menit)', () {
+    // S1. #1 berjalan 08.00–08.50, belum ditekan Selesai.
+    final sim = Simulasi(mesin: s1);
+    sim.orderKiloan('#1', h(0, 8), Kelas.reguler, 8000);
+    final s = sim.mulai(sim.rencana('#1').single, h(0, 8));
+    List<NotifikasiTerjadwal> susun(DateTime t) =>
+        RencanaNotifikasi(kalenderS0).susun(
+          sekarang: t,
+          mesin: [
+            MesinNotif(
+              id: 'A',
+              nama: 'Mesin A',
+              aktif: true,
+              durasiMenit: mesinA.durasiMenit,
+              berjalan: SiklusNotif(
+                id: s.id,
+                mulai: s.mulai!,
+                namaPelanggan: 'Bu Rina',
+                noNota: '#1',
+              ),
+            ),
+          ],
+        );
+
+    final awal = susun(h(0, 8));
+    expect(awal.map((n) => (n.jenis, n.waktu)), [
+      (JenisNotifikasi.siklusSelesai, h(0, 8, 50)),
+      (JenisNotifikasi.pengingatSelesai, h(0, 9)),
+    ]);
+    expect(awal.first.judul, 'Mesin A selesai — Bu Rina');
+    expect(awal.last.isi, 'Tekan Selesai agar antrian akurat.');
+    // Disusun ulang 08.55 (belum ditekan Selesai): pengingat tetap 09.00
+    // dengan id yang sama, jadi tidak muncul dua kali.
+    final ulang = susun(h(0, 8, 55));
+    expect(ulang.single.waktu, h(0, 9));
+    expect(ulang.single.id, awal.last.id);
+    // Lewat 09.00 sudah dimunculkan Android; tidak dijadwalkan lagi.
+    expect(susun(h(0, 9, 1)), isEmpty);
+  });
 
   group('kejadian khusus lain', () {
     test(

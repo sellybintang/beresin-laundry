@@ -71,6 +71,16 @@ class PenjadwalAntrian {
     return a.noNota.compareTo(b.noNota);
   }
 
+  /// Order diurutkan sesuai kunci urut 4.2 (dipakai juga untuk naik/turun
+  /// antrian manual, SPEC 7.2).
+  List<OrderAntrian> urutkan(
+    List<OrderAntrian> order,
+    Iterable<SiklusAntrian> siklus,
+  ) {
+    final darurat = orderDarurat(siklus);
+    return [...order]..sort((a, b) => _bandingkan(a, b, darurat));
+  }
+
   /// Order yang siklusnya dibatalkan karena mesin rusak dan belum ada siklus
   /// yang dimulai lagi sesudahnya (SPEC 7.1, TC-18).
   static Set<String> orderDarurat(Iterable<SiklusAntrian> siklus) {
@@ -223,8 +233,7 @@ class PenjadwalAntrian {
     }
 
     // 3. Proses order sesuai kunci urut.
-    final darurat = orderDarurat(tersimpan);
-    final urut = [...order]..sort((a, b) => _bandingkan(a, b, darurat));
+    final urut = urutkan(order, tersimpan);
     final rencana = <SiklusAntrian>[];
     final sisaAwal = <String, int>{};
     final melebihi = <String>{};
