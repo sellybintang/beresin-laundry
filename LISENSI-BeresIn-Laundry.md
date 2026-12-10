@@ -211,8 +211,8 @@ File backup BeresIn Penerbit (register + kunci terenkripsi) **disimpan owner di 
 
 | Hal | Aturan |
 |---|---|
-| Pembuatan | Sekali. **Keputusan P-27 (PRD):** dibuat di laptop owner sebelum BeresIn Penerbit ada, dengan alat baris perintah `packages/lisensi/bin/penerbit.dart buat-kunci` (menolak bila kunci sudah ada). Hasil: `kunci-rahasia-lisensi.json` dan `kunci-publik-lisensi.txt` di `D:eresin-kunci` |
-| Penyimpanan | Terenkripsi dengan **kata sandi owner** (bukan PIN; min. 10 karakter): PBKDF2-SHA256 310.000 iterasi + AES-256-GCM. Di laptop: folder `D:eresin-kunci` (di luar repositori, juga berisi keystore APK). Nanti di HP owner: BeresIn Penerbit **mengimpor file kunci yang sama**, jadi kode lama & baru tetap satu kunci |
+| Pembuatan | Sekali. **Keputusan P-27 (PRD):** dibuat di laptop owner sebelum BeresIn Penerbit ada, dengan alat baris perintah `packages/lisensi/bin/penerbit.dart buat-kunci` (menolak bila kunci sudah ada). Hasil: `kunci-rahasia-lisensi.json` dan `kunci-publik-lisensi.txt` di `D:\beresin-kunci\` |
+| Penyimpanan | Terenkripsi dengan **kata sandi owner** (bukan PIN; min. 10 karakter): PBKDF2-SHA256 310.000 iterasi + AES-256-GCM. Di laptop: folder `D:\beresin-kunci\` (di luar repositori, juga berisi keystore APK). Nanti di HP owner: BeresIn Penerbit **mengimpor file kunci yang sama**, jadi kode lama & baru tetap satu kunci |
 | Kunci publik | Ditanam di APK `prod` (`lib/domain/lisensi/kunci_lisensi.dart`). Build `dev` & tes memakai kunci uji (LT-09) |
 | Alat laptop (sementara) | `buat-lisensi` membuat No. Lisensi baru dan mencatatnya di `register-lisensi.csv`; `buat-kode --lisensi … --perangkat …` membuat Kode Aktivasi, memeriksanya ulang dengan kunci publik, lalu mencetak blok siap tempel untuk email. Aturan pindah HP (LT-13..LT-15) baru ditegakkan BeresIn Penerbit |
 | Cadangan | Lewat menu Backup ke 2 lokasi terpisah; kata sandi dicatat terpisah dari file |

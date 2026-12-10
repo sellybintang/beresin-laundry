@@ -148,6 +148,8 @@ void main() {
     // US-101 KP1–KP2: layar aktivasi dengan ID Perangkat.
     expect(find.text('Aktivasi BeresIn Laundry'), findsOneWidget);
     expect(find.text(idHp), findsOneWidget);
+    // P-28: tujuan email bawaan beresinadmin@gmail.com.
+    expect(find.text('Ke: beresinadmin@gmail.com'), findsOneWidget);
 
     // LT-03 di layar: kode rusak → pesan, 5× → terkunci (LT-10).
     await tester.enterText(

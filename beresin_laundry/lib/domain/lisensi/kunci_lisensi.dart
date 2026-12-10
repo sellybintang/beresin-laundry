@@ -4,6 +4,10 @@ import 'package:lisensi/lisensi.dart';
 /// Harus sama dengan MAYOR di `version:` pubspec.
 const versiMayorAplikasi = 1;
 
+/// Alamat tujuan tombol "Kirim via Email" di layar Aktivasi (P-28, diubah
+/// owner 10 Des 2026 dari uji Sprint 6).
+const emailAktivasi = 'beresinadmin@gmail.com';
+
 /// Kunci PUBLIK lisensi produksi (P-27). Kunci rahasianya hanya ada di
 /// `D:\beresin-kunci\kunci-rahasia-lisensi.json` (terenkripsi kata sandi
 /// owner), tidak pernah di repositori.

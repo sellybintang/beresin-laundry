@@ -11,6 +11,7 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/repository/lisensi_repository.dart';
 import '../../domain/lisensi/batas_percobaan.dart';
+import '../../domain/lisensi/kunci_lisensi.dart';
 import '../umum/widget_umum.dart';
 
 /// Percobaan aktivasi / Lupa PIN yang gagal (US-102 KP4, LT-10).
@@ -285,6 +286,7 @@ class AktivasiPage extends ConsumerWidget {
                       final ok = await ref
                           .read(perangkatProvider)
                           .kirimEmail(
+                            emailAktivasi,
                             'Aktivasi BeresIn Laundry - $id',
                             'Halo BeresIn,\n\nMohon kode aktivasi untuk HP '
                                 'saya.\n\nNo. Lisensi: (isi dari email '
@@ -294,12 +296,18 @@ class AktivasiPage extends ConsumerWidget {
                         tampilkanPesan(
                           context,
                           'Aplikasi email tidak ditemukan. Salin ID lalu '
-                          'kirim lewat aplikasi lain.',
+                          'kirim ke $emailAktivasi lewat aplikasi lain.',
                         );
                       }
                     },
               icon: const Icon(Icons.email_outlined),
               label: const Text('Kirim via Email'),
+            ),
+            Text(
+              'Ke: $emailAktivasi',
+              key: const ValueKey('aktivasi.alamat_email'),
+              textAlign: TextAlign.center,
+              style: t.textTheme.bodySmall,
             ),
             const Divider(height: 32),
             FormKodeAktivasi(
@@ -428,6 +436,9 @@ class TidakResmiPage extends StatelessWidget {
 
 /// Catatan perubahan per build (terbaru dulu).
 const catatanVersi = <int, List<String>>{
+  7: [
+    'Tombol Kirim via Email di layar Aktivasi langsung ke beresinadmin@gmail.com.',
+  ],
   6: [
     'Aktivasi lisensi tanpa internet & Lupa PIN.',
     'Pengeluaran, dashboard Beranda, dan tab Laporan (Omzet, Uang Masuk, '

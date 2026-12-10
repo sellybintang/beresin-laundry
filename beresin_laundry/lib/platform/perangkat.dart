@@ -58,8 +58,12 @@ class Perangkat {
   Future<String?> sidikSertifikat() => _panggil<String>('sidikSertifikat');
 
   /// US-101 KP4: buka aplikasi email dengan subjek & isi terisi.
-  Future<bool> kirimEmail(String subjek, String isi) async =>
-      await _panggil<bool>('kirimEmail', {'subjek': subjek, 'isi': isi}) ??
+  Future<bool> kirimEmail(String kepada, String subjek, String isi) async =>
+      await _panggil<bool>('kirimEmail', {
+        'kepada': kepada,
+        'subjek': subjek,
+        'isi': isi,
+      }) ??
       false;
 
   /// Membuka ulang aplikasi dari awal (setelah pulihkan backup).

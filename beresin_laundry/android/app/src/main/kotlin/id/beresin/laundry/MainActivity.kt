@@ -70,8 +70,10 @@ class MainActivity : FlutterActivity() {
                 }
                 "sidikSertifikat" -> result.success(sidikSertifikat())
                 "kirimEmail" -> {
-                    // US-101 KP4: alamat tujuan kosong dulu (P-28).
-                    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                    // US-101 KP4: alamat tujuan dari aplikasi (P-28).
+                    val kepada = call.argument<String>("kepada") ?: ""
+                    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(kepada)))
+                        .putExtra(Intent.EXTRA_EMAIL, arrayOf(kepada))
                         .putExtra(Intent.EXTRA_SUBJECT, call.argument<String>("subjek") ?: "")
                         .putExtra(Intent.EXTRA_TEXT, call.argument<String>("isi") ?: "")
                     try {
