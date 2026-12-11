@@ -436,6 +436,10 @@ class TidakResmiPage extends StatelessWidget {
 
 /// Catatan perubahan per build (terbaru dulu).
 const catatanVersi = <int, List<String>>{
+  8: [
+    'Kirim via Email: subjek & isi (ID Perangkat) kini ikut terisi di '
+        'aplikasi email.',
+  ],
   7: [
     'Tombol Kirim via Email di layar Aktivasi langsung ke beresinadmin@gmail.com.',
   ],

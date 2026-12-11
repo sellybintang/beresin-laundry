@@ -72,10 +72,22 @@ class MainActivity : FlutterActivity() {
                 "kirimEmail" -> {
                     // US-101 KP4: alamat tujuan dari aplikasi (P-28).
                     val kepada = call.argument<String>("kepada") ?: ""
-                    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(kepada)))
+                    val subjek = call.argument<String>("subjek") ?: ""
+                    val isi = call.argument<String>("isi") ?: ""
+                    // Sebagian aplikasi email mengabaikan EXTRA_SUBJECT/TEXT
+                    // pada ACTION_SENDTO (subjek & isi kosong, uji Sprint 6).
+                    // Cara yang dibaca semua aplikasi: ACTION_SEND dengan
+                    // pemilih mailto:, plus subjek & isi di dalam URI mailto.
+                    val mailto = Uri.parse(
+                        "mailto:" + Uri.encode(kepada, "@") +
+                            "?subject=" + Uri.encode(subjek) +
+                            "&body=" + Uri.encode(isi),
+                    )
+                    val i = Intent(Intent.ACTION_SEND)
                         .putExtra(Intent.EXTRA_EMAIL, arrayOf(kepada))
-                        .putExtra(Intent.EXTRA_SUBJECT, call.argument<String>("subjek") ?: "")
-                        .putExtra(Intent.EXTRA_TEXT, call.argument<String>("isi") ?: "")
+                        .putExtra(Intent.EXTRA_SUBJECT, subjek)
+                        .putExtra(Intent.EXTRA_TEXT, isi)
+                    i.selector = Intent(Intent.ACTION_SENDTO, mailto)
                     try {
                         startActivity(i)
                         result.success(true)
